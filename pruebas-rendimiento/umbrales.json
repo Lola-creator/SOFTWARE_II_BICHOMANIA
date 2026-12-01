@@ -1,0 +1,8 @@
+{
+  "global": { "p95Ms": 1000, "maxErrorPct": 1 },
+  "endpoints": {
+    "login":    { "p95Ms": 2000 },
+    "registro": { "p95Ms": 2000 },
+    "catalogo": { "p95Ms": 500 }
+  }
+}

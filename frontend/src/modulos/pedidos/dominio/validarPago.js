@@ -1,4 +1,3 @@
-// Reglas para pagar un pedido (antes estaban copiadas en los dos MetodoPago.js)
 const LARGO_NUMERO_TARJETA = 16;
 const LARGO_CVV = 3;
 const LARGO_MINIMO_NOMBRE = 3;
@@ -21,9 +20,11 @@ function validarMonto(monto, deudaActual) {
   return null;
 }
 
-// Devuelve un objeto { campo: mensaje }; vacío si todo es válido
+export const METODOS_PAGO = ["paypal", "tarjeta"];
+
 export function validarPago({ monto, deudaActual, metodo, tarjeta }) {
   const errores = metodo === "tarjeta" ? validarTarjeta(tarjeta) : {};
+  if (!METODOS_PAGO.includes(metodo)) errores.metodo = "Seleccione un método de pago";
   const errorMonto = validarMonto(monto, deudaActual);
   return errorMonto ? { monto: errorMonto, ...errores } : errores;
 }

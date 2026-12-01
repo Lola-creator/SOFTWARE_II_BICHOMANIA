@@ -54,7 +54,6 @@ export default function MetodoPago({ id_carrito, id_direccion }) {
       let pedidoActual = idPedido;
 
       if (!pedidoActual) {
-        // El backend decide el estado: el pedido nace pendiente y pasa a pagado cuando la deuda llega a 0
         let jsonPedido;
         try {
           jsonPedido = await pedidosApi.crear({ id_carrito, id_direccion });
@@ -123,6 +122,8 @@ export default function MetodoPago({ id_carrito, id_direccion }) {
           Tarjeta
         </label>
       </div>
+
+      {errores.metodo && <p className="text-red-500 text-sm">{errores.metodo}</p>}
 
       {metodo === "tarjeta" && (
         <FormularioTarjeta tarjeta={tarjeta} setTarjeta={setTarjeta} errores={errores} />

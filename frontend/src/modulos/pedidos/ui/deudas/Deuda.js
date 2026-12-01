@@ -98,7 +98,7 @@ export default function Deuda() {
                 <MetodoPago 
                   id_pedido={d.id_pedido}  
                   id_carrito={d.id_carrito} 
-                  onPagoExitoso={cargarDeudas} 
+                  onPagoExitoso={() => { cargarDeudas(); cargarCompras(); }} 
                 />
             </div>
           )}

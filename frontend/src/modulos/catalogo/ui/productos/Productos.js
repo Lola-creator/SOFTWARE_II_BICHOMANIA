@@ -5,6 +5,15 @@ import { carritoApi } from "../../../carrito/infraestructura/carritoApi";
 import { urlImagenProducto } from "../../dominio/imagenProducto";
 import { sesion } from "../../../../compartido/infraestructura/sesion";
 import './producto.css'
+
+const filtrosIniciales = {
+  categoria: "",
+  competencia: "",
+  equipo: "",
+  marca: "",
+  nombre: ""
+};
+
 export default function Productos() {
   const [categorias, setCategorias] = useState([]);
   const [competencias, setCompetencias] = useState([]);
@@ -13,13 +22,7 @@ export default function Productos() {
 
   const [productos, setProductos] = useState([]);
 
-  const [filtros, setFiltros] = useState({
-    categoria: "",
-    competencia: "",
-    equipo: "",
-    marca: "",
-    nombre: "" 
-  });
+  const [filtros, setFiltros] = useState(filtrosIniciales);
 
   const navigate = useNavigate();
   const agregarAlCarrito = async (id_producto) => {
@@ -50,8 +53,13 @@ export default function Productos() {
       });
   }, []);
 
-  const buscarProductos = () => {
-    catalogoApi.buscarProductos(filtros)
+  useEffect(() => {
+    catalogoApi.buscarProductos(filtrosIniciales)
+      .then(data => setProductos(data));
+  }, []);
+
+  const buscarProductos = (filtrosABuscar = filtros) => {
+    catalogoApi.buscarProductos(filtrosABuscar)
       .then(data => setProductos(data));
   };
   const obtenerUrlImagen = urlImagenProducto;
@@ -91,15 +99,16 @@ export default function Productos() {
           placeholder="Buscar por nombre..."
           value={filtros.nombre}
           onChange={(e) => {
-            setFiltros({ ...filtros, nombre: e.target.value });
-            buscarProductos(); 
+            const nuevosFiltros = { ...filtros, nombre: e.target.value };
+            setFiltros(nuevosFiltros);
+            buscarProductos(nuevosFiltros);
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") buscarProductos(); 
           }}
         />
 
-        <button onClick={buscarProductos}>Buscar</button>
+        <button onClick={() => buscarProductos()}>Buscar</button>
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "30px", marginTop:"30px", justifyContent:"center" }}>

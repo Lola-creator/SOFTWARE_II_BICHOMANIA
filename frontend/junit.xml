@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="103" failures="0" errors="0" time="11.165">
+  <testsuite name="Convenciones CSS" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="3.043" tests="4">
+    <testcase classname="Convenciones CSS S4667: no hay hojas de estilo vacías" name="Convenciones CSS S4667: no hay hojas de estilo vacías" time="0.025">
+    </testcase>
+    <testcase classname="Convenciones CSS S4656: una regla no repite la misma propiedad" name="Convenciones CSS S4656: una regla no repite la misma propiedad" time="0.027">
+    </testcase>
+    <testcase classname="Convenciones CSS S4666: un selector no se declara dos veces en la misma hoja" name="Convenciones CSS S4666: un selector no se declara dos veces en la misma hoja" time="0.021">
+    </testcase>
+    <testcase classname="Convenciones CSS S7924: el texto tiene contraste mínimo 4.5:1 con su fondo" name="Convenciones CSS S7924: el texto tiene contraste mínimo 4.5:1 con su fondo" time="0.022">
+    </testcase>
+  </testsuite>
+  <testsuite name="Convenciones de JavaScript en el frontend" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="3.191" tests="5">
+    <testcase classname="Convenciones de JavaScript en el frontend S1128: no hay imports sin usar" name="Convenciones de JavaScript en el frontend S1128: no hay imports sin usar" time="0.06">
+    </testcase>
+    <testcase classname="Convenciones de JavaScript en el frontend S3863: cada módulo se importa una sola vez por archivo" name="Convenciones de JavaScript en el frontend S3863: cada módulo se importa una sola vez por archivo" time="0.043">
+    </testcase>
+    <testcase classname="Convenciones de JavaScript en el frontend S7773: se usa Number.isNaN en lugar del isNaN global" name="Convenciones de JavaScript en el frontend S7773: se usa Number.isNaN en lugar del isNaN global" time="0.038">
+    </testcase>
+    <testcase classname="Convenciones de JavaScript en el frontend S6353: las expresiones regulares usan \d en lugar de [0-9]" name="Convenciones de JavaScript en el frontend S6353: las expresiones regulares usan \d en lugar de [0-9]" time="0.046">
+    </testcase>
+    <testcase classname="Convenciones de JavaScript en el frontend S6582: se usa encadenamiento opcional en lugar de !x || !x.prop" name="Convenciones de JavaScript en el frontend S6582: se usa encadenamiento opcional en lugar de !x || !x.prop" time="0.055">
+    </testcase>
+  </testsuite>
+  <testsuite name="cargarLista (no ocultar errores de carga)" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="3.244" tests="4">
+    <testcase classname="cargarLista (no ocultar errores de carga) devuelve los datos y ningún error cuando la carga funciona" name="cargarLista (no ocultar errores de carga) devuelve los datos y ningún error cuando la carga funciona" time="0.005">
+    </testcase>
+    <testcase classname="cargarLista (no ocultar errores de carga) si el backend no devuelve una lista, entrega una lista vacía" name="cargarLista (no ocultar errores de carga) si el backend no devuelve una lista, entrega una lista vacía" time="0.001">
+    </testcase>
+    <testcase classname="cargarLista (no ocultar errores de carga) si la carga falla, devuelve un mensaje de error visible con la causa" name="cargarLista (no ocultar errores de carga) si la carga falla, devuelve un mensaje de error visible con la causa" time="0.001">
+    </testcase>
+    <testcase classname="cargarLista (no ocultar errores de carga) no se traga el error: siempre informa algo aunque la causa no tenga mensaje" name="cargarLista (no ocultar errores de carga) no se traga el error: siempre informa algo aunque la causa no tenga mensaje" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="sesion (token de autenticación)" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="3.375" tests="3">
+    <testcase classname="sesion (token de autenticación) iniciarCliente guarda el token recibido del backend" name="sesion (token de autenticación) iniciarCliente guarda el token recibido del backend" time="0.005">
+    </testcase>
+    <testcase classname="sesion (token de autenticación) iniciarEmpleado guarda el token recibido del backend" name="sesion (token de autenticación) iniciarEmpleado guarda el token recibido del backend" time="0.002">
+    </testcase>
+    <testcase classname="sesion (token de autenticación) cerrar elimina también el token" name="sesion (token de autenticación) cerrar elimina también el token" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="clienteHttp con autenticación por token" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="3.4" tests="6">
+    <testcase classname="clienteHttp con autenticación por token envía Authorization: Bearer &lt;token&gt; cuando hay sesión" name="clienteHttp con autenticación por token envía Authorization: Bearer &lt;token&gt; cuando hay sesión" time="0.006">
+    </testcase>
+    <testcase classname="clienteHttp con autenticación por token conserva el Content-Type JSON junto al token" name="clienteHttp con autenticación por token conserva el Content-Type JSON junto al token" time="0.002">
+    </testcase>
+    <testcase classname="clienteHttp con autenticación por token también envía el token al subir formularios (FormData)" name="clienteHttp con autenticación por token también envía el token al subir formularios (FormData)" time="0.002">
+    </testcase>
+    <testcase classname="clienteHttp con autenticación por token no envía Authorization si no hay sesión" name="clienteHttp con autenticación por token no envía Authorization si no hay sesión" time="0.001">
+    </testcase>
+    <testcase classname="clienteHttp con autenticación por token si el backend responde 401 cierra la sesión local y lanza ErrorApi" name="clienteHttp con autenticación por token si el backend responde 401 cierra la sesión local y lanza ErrorApi" time="0.018">
+    </testcase>
+    <testcase classname="clienteHttp con autenticación por token descargar pide el archivo con el token y devuelve un Blob" name="clienteHttp con autenticación por token descargar pide el archivo con el token y devuelve un Blob" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="sesion leida desde el token" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="3.412" tests="11">
+    <testcase classname="sesion leida desde el token el rol y el id del cliente salen del payload del token" name="sesion leida desde el token el rol y el id del cliente salen del payload del token" time="0.007">
+    </testcase>
+    <testcase classname="sesion leida desde el token el rol y el id del empleado salen del payload del token" name="sesion leida desde el token el rol y el id del empleado salen del payload del token" time="0.002">
+    </testcase>
+    <testcase classname="sesion leida desde el token cambiar la clave rol en localStorage no convierte a un cliente en empleado" name="sesion leida desde el token cambiar la clave rol en localStorage no convierte a un cliente en empleado" time="0.001">
+    </testcase>
+    <testcase classname="sesion leida desde el token cambiar los ids en localStorage no cambia el usuario de la sesion" name="sesion leida desde el token cambiar los ids en localStorage no cambia el usuario de la sesion" time="0.002">
+    </testcase>
+    <testcase classname="sesion leida desde el token sin token la sesion esta cerrada aunque exista la clave rol" name="sesion leida desde el token sin token la sesion esta cerrada aunque exista la clave rol" time="0.001">
+    </testcase>
+    <testcase classname="sesion leida desde el token un token mal formado cierra la sesion (&quot;abc&quot;)" name="sesion leida desde el token un token mal formado cierra la sesion (&quot;abc&quot;)" time="0">
+    </testcase>
+    <testcase classname="sesion leida desde el token un token mal formado cierra la sesion (&quot;a.b&quot;)" name="sesion leida desde el token un token mal formado cierra la sesion (&quot;a.b&quot;)" time="0.001">
+    </testcase>
+    <testcase classname="sesion leida desde el token un token mal formado cierra la sesion (&quot;a.no-es-json.c&quot;)" name="sesion leida desde el token un token mal formado cierra la sesion (&quot;a.no-es-json.c&quot;)" time="0.001">
+    </testcase>
+    <testcase classname="sesion leida desde el token un token mal formado cierra la sesion (&quot;a.b.c.d&quot;)" name="sesion leida desde el token un token mal formado cierra la sesion (&quot;a.b.c.d&quot;)" time="0.001">
+    </testcase>
+    <testcase classname="sesion leida desde el token un token expirado cierra la sesion" name="sesion leida desde el token un token expirado cierra la sesion" time="0.001">
+    </testcase>
+    <testcase classname="sesion leida desde el token lee bien un payload con tildes en el nombre" name="sesion leida desde el token lee bien un payload con tildes en el nombre" time="0.012">
+    </testcase>
+  </testsuite>
+  <testsuite name="undefined" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="3.44" tests="7">
+    <testcase classname=" un registro válido no tiene errores" name=" un registro válido no tiene errores" time="0.003">
+    </testcase>
+    <testcase classname=" registro inválido {&quot;correo_electronico&quot;: &quot;ana@hotmail.com&quot;}" name=" registro inválido {&quot;correo_electronico&quot;: &quot;ana@hotmail.com&quot;}" time="0.001">
+    </testcase>
+    <testcase classname=" registro inválido {&quot;dni&quot;: &quot;123&quot;}" name=" registro inválido {&quot;dni&quot;: &quot;123&quot;}" time="0.001">
+    </testcase>
+    <testcase classname=" registro inválido {&quot;telefono&quot;: &quot;12&quot;}" name=" registro inválido {&quot;telefono&quot;: &quot;12&quot;}" time="0.001">
+    </testcase>
+    <testcase classname=" registro inválido {&quot;contrasena&quot;: &quot;sinmayuscula&quot;}" name=" registro inválido {&quot;contrasena&quot;: &quot;sinmayuscula&quot;}" time="0">
+    </testcase>
+    <testcase classname=" consulta ignora filtros vacíos" name=" consulta ignora filtros vacíos" time="0.002">
+    </testcase>
+    <testcase classname=" urlImagenProducto resuelve cada tipo de ruta" name=" urlImagenProducto resuelve cada tipo de ruta" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="registrarCliente (no debe exponer la contraseña)" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="3.46" tests="4">
+    <testcase classname="registrarCliente (no debe exponer la contraseña) envía los datos al backend y devuelve el mensaje de éxito" name="registrarCliente (no debe exponer la contraseña) envía los datos al backend y devuelve el mensaje de éxito" time="0.018">
+    </testcase>
+    <testcase classname="registrarCliente (no debe exponer la contraseña) no escribe la contraseña en la consola cuando el registro es exitoso" name="registrarCliente (no debe exponer la contraseña) no escribe la contraseña en la consola cuando el registro es exitoso" time="0.002">
+    </testcase>
+    <testcase classname="registrarCliente (no debe exponer la contraseña) no escribe la contraseña en la consola cuando el backend falla" name="registrarCliente (no debe exponer la contraseña) no escribe la contraseña en la consola cuando el backend falla" time="0.001">
+    </testcase>
+    <testcase classname="registrarCliente (no debe exponer la contraseña) si los datos no son válidos no llama al backend" name="registrarCliente (no debe exponer la contraseña) si los datos no son válidos no llama al backend" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="validarProducto" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:41" time="0.557" tests="11">
+    <testcase classname="validarProducto un producto válido no tiene errores" name="validarProducto un producto válido no tiene errores" time="0.001">
+    </testcase>
+    <testcase classname="validarProducto rechaza {&quot;nombre&quot;: &quot;&quot;}" name="validarProducto rechaza {&quot;nombre&quot;: &quot;&quot;}" time="0">
+    </testcase>
+    <testcase classname="validarProducto rechaza {&quot;precio&quot;: &quot;&quot;}" name="validarProducto rechaza {&quot;precio&quot;: &quot;&quot;}" time="0.001">
+    </testcase>
+    <testcase classname="validarProducto rechaza {&quot;nombre&quot;: &quot;    &quot;}" name="validarProducto rechaza {&quot;nombre&quot;: &quot;    &quot;}" time="0">
+    </testcase>
+    <testcase classname="validarProducto rechaza {&quot;nombre&quot;: &quot;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&quot;}" name="validarProducto rechaza {&quot;nombre&quot;: &quot;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&quot;}" time="0">
+    </testcase>
+    <testcase classname="validarProducto rechaza {&quot;precio&quot;: &quot;abc&quot;}" name="validarProducto rechaza {&quot;precio&quot;: &quot;abc&quot;}" time="0.001">
+    </testcase>
+    <testcase classname="validarProducto rechaza {&quot;precio&quot;: &quot;0&quot;}" name="validarProducto rechaza {&quot;precio&quot;: &quot;0&quot;}" time="0">
+    </testcase>
+    <testcase classname="validarProducto rechaza {&quot;precio&quot;: &quot;100000.99&quot;}" name="validarProducto rechaza {&quot;precio&quot;: &quot;100000.99&quot;}" time="0">
+    </testcase>
+    <testcase classname="validarProducto rechaza {&quot;nuevaImagen&quot;: [Object]}" name="validarProducto rechaza {&quot;nuevaImagen&quot;: [Object]}" time="0.001">
+    </testcase>
+    <testcase classname="validarProducto acepta una imagen nueva válida" name="validarProducto acepta una imagen nueva válida" time="0">
+    </testcase>
+    <testcase classname="construirFormularioProducto envía el nombre sin espacios y solo los campos con valor" name="construirFormularioProducto envía el nombre sin espacios y solo los campos con valor" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="validarPago" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:41" time="0.567" tests="12">
+    <testcase classname="validarPago un pago válido con tarjeta no tiene errores" name="validarPago un pago válido con tarjeta no tiene errores" time="0.002">
+    </testcase>
+    <testcase classname="validarPago rechaza el monto &quot;0&quot;" name="validarPago rechaza el monto &quot;0&quot;" time="0.001">
+    </testcase>
+    <testcase classname="validarPago rechaza el monto &quot;-5&quot;" name="validarPago rechaza el monto &quot;-5&quot;" time="0">
+    </testcase>
+    <testcase classname="validarPago rechaza el monto &quot;&quot;" name="validarPago rechaza el monto &quot;&quot;" time="0.001">
+    </testcase>
+    <testcase classname="validarPago rechaza el monto &quot;abc&quot;" name="validarPago rechaza el monto &quot;abc&quot;" time="0">
+    </testcase>
+    <testcase classname="validarPago no permite pagar más que la deuda" name="validarPago no permite pagar más que la deuda" time="0">
+    </testcase>
+    <testcase classname="validarPago con PayPal no valida la tarjeta" name="validarPago con PayPal no valida la tarjeta" time="0.001">
+    </testcase>
+    <testcase classname="validarPago tarjeta: numero inválido" name="validarPago tarjeta: numero inválido" time="0.001">
+    </testcase>
+    <testcase classname="validarPago tarjeta: nombre inválido" name="validarPago tarjeta: nombre inválido" time="0.001">
+    </testcase>
+    <testcase classname="validarPago tarjeta: correo inválido" name="validarPago tarjeta: correo inválido" time="0">
+    </testcase>
+    <testcase classname="validarPago tarjeta: fecha inválido" name="validarPago tarjeta: fecha inválido" time="0.002">
+    </testcase>
+    <testcase classname="validarPago tarjeta: cvv inválido" name="validarPago tarjeta: cvv inválido" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="EliminarProducto" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="4.053" tests="1">
+    <testcase classname="EliminarProducto la imagen de cada producto tiene texto alternativo" name="EliminarProducto la imagen de cada producto tiene texto alternativo" time="0.145">
+    </testcase>
+  </testsuite>
+  <testsuite name="Estrellas" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="4.066" tests="3">
+    <testcase classname="Estrellas cada estrella es un boton con nombre" name="Estrellas cada estrella es un boton con nombre" time="0.139">
+    </testcase>
+    <testcase classname="Estrellas elegir una estrella envia su puntuacion" name="Estrellas elegir una estrella envia su puntuacion" time="0.033">
+    </testcase>
+    <testcase classname="Estrellas marca como presionadas las estrellas hasta la puntuacion actual" name="Estrellas marca como presionadas las estrellas hasta la puntuacion actual" time="0.017">
+    </testcase>
+  </testsuite>
+  <testsuite name="Resenas formulario" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="4.095" tests="2">
+    <testcase classname="Resenas formulario la etiqueta de puntuacion esta asociada a las estrellas" name="Resenas formulario la etiqueta de puntuacion esta asociada a las estrellas" time="0.074">
+    </testcase>
+    <testcase classname="Resenas formulario elegir una estrella no envia la resena" name="Resenas formulario elegir una estrella no envia la resena" time="0.086">
+    </testcase>
+  </testsuite>
+  <testsuite name="ResponderEncuestas" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="4.135" tests="2">
+    <testcase classname="ResponderEncuestas cada encuesta se elige con un boton" name="ResponderEncuestas cada encuesta se elige con un boton" time="0.168">
+    </testcase>
+    <testcase classname="ResponderEncuestas cada opcion se vota con un boton" name="ResponderEncuestas cada opcion se vota con un boton" time="0.1">
+    </testcase>
+  </testsuite>
+  <testsuite name="MetodoPago de checkout" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="4.148" tests="2">
+    <testcase classname="MetodoPago de checkout deja un espacio explicito entre el radio y el texto" name="MetodoPago de checkout deja un espacio explicito entre el radio y el texto" time="0.045">
+    </testcase>
+    <testcase classname="MetodoPago de deudas deja un espacio explicito entre el radio y el texto" name="MetodoPago de deudas deja un espacio explicito entre el radio y el texto" time="0.007">
+    </testcase>
+  </testsuite>
+  <testsuite name="Encuestas formulario de opciones" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="4.344" tests="3">
+    <testcase classname="Encuestas formulario de opciones las opciones no usan el indice como key" name="Encuestas formulario de opciones las opciones no usan el indice como key" time="0.066">
+    </testcase>
+    <testcase classname="Encuestas formulario de opciones agregar una opcion mantiene la key de las anteriores" name="Encuestas formulario de opciones agregar una opcion mantiene la key de las anteriores" time="0.014">
+    </testcase>
+    <testcase classname="Encuestas formulario de opciones al guardar se envian las opciones sin el id interno" name="Encuestas formulario de opciones al guardar se envian las opciones sin el id interno" time="0.054">
+    </testcase>
+  </testsuite>
+  <testsuite name="RequireEmpleado" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:41" time="1.05" tests="4">
+    <testcase classname="RequireEmpleado deja pasar con un token de empleado" name="RequireEmpleado deja pasar con un token de empleado" time="0.038">
+    </testcase>
+    <testcase classname="RequireEmpleado redirige si solo se cambio la clave rol en localStorage" name="RequireEmpleado redirige si solo se cambio la clave rol en localStorage" time="0.009">
+    </testcase>
+    <testcase classname="RequireEmpleado redirige si hay rol empleado pero no hay token" name="RequireEmpleado redirige si hay rol empleado pero no hay token" time="0.005">
+    </testcase>
+    <testcase classname="RequireEmpleado redirige si el token de empleado expiro" name="RequireEmpleado redirige si el token de empleado expiro" time="0.004">
+    </testcase>
+  </testsuite>
+  <testsuite name="Footer" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:38" time="4.5" tests="14">
+    <testcase classname="Footer no tiene enlaces que apunten a #" name="Footer no tiene enlaces que apunten a #" time="0.059">
+    </testcase>
+    <testcase classname="Footer la opcion Contacto es un boton que no envia formularios" name="Footer la opcion Contacto es un boton que no envia formularios" time="0.106">
+    </testcase>
+    <testcase classname="Footer la opcion Entrega y retorno es un boton que no envia formularios" name="Footer la opcion Entrega y retorno es un boton que no envia formularios" time="0.046">
+    </testcase>
+    <testcase classname="Footer la opcion FQA es un boton que no envia formularios" name="Footer la opcion FQA es un boton que no envia formularios" time="0.05">
+    </testcase>
+    <testcase classname="Footer la opcion Rodrigo Ccallo es un boton que no envia formularios" name="Footer la opcion Rodrigo Ccallo es un boton que no envia formularios" time="0.03">
+    </testcase>
+    <testcase classname="Footer la opcion Fernanda Cruz es un boton que no envia formularios" name="Footer la opcion Fernanda Cruz es un boton que no envia formularios" time="0.029">
+    </testcase>
+    <testcase classname="Footer la opcion Paolo Avalos es un boton que no envia formularios" name="Footer la opcion Paolo Avalos es un boton que no envia formularios" time="0.033">
+    </testcase>
+    <testcase classname="Footer la opcion Sabrina Flores es un boton que no envia formularios" name="Footer la opcion Sabrina Flores es un boton que no envia formularios" time="0.019">
+    </testcase>
+    <testcase classname="Footer la opcion Politicas es un boton que no envia formularios" name="Footer la opcion Politicas es un boton que no envia formularios" time="0.019">
+    </testcase>
+    <testcase classname="Footer la opcion No vendas tu informacion es un boton que no envia formularios" name="Footer la opcion No vendas tu informacion es un boton que no envia formularios" time="0.019">
+    </testcase>
+    <testcase classname="Footer la opcion Instagram es un boton que no envia formularios" name="Footer la opcion Instagram es un boton que no envia formularios" time="0.016">
+    </testcase>
+    <testcase classname="Footer la opcion Twitter es un boton que no envia formularios" name="Footer la opcion Twitter es un boton que no envia formularios" time="0.02">
+    </testcase>
+    <testcase classname="Footer la opcion YouTube es un boton que no envia formularios" name="Footer la opcion YouTube es un boton que no envia formularios" time="0.018">
+    </testcase>
+    <testcase classname="Footer mantiene la clase dorado en las opciones" name="Footer mantiene la clase dorado en las opciones" time="0.203">
+    </testcase>
+  </testsuite>
+  <testsuite name="Pedido checkout" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:41" time="1.495" tests="1">
+    <testcase classname="Pedido checkout cada direccion usa su id_direccion como key" name="Pedido checkout cada direccion usa su id_direccion como key" time="0.103">
+    </testcase>
+  </testsuite>
+  <testsuite name="Login ver contrasena" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:41" time="1.323" tests="3">
+    <testcase classname="Login ver contrasena el control para ver la contrasena es un boton accesible" name="Login ver contrasena el control para ver la contrasena es un boton accesible" time="0.085">
+    </testcase>
+    <testcase classname="Login ver contrasena al pulsarlo muestra la contrasena y cambia su nombre" name="Login ver contrasena al pulsarlo muestra la contrasena y cambia su nombre" time="0.042">
+    </testcase>
+    <testcase classname="Login ver contrasena al pulsarlo no se envia el formulario de login" name="Login ver contrasena al pulsarlo no se envia el formulario de login" time="0.018">
+    </testcase>
+  </testsuite>
+  <testsuite name="Perfil" errors="0" failures="0" skipped="0" timestamp="2026-11-27T01:09:41" time="1.43" tests="1">
+    <testcase classname="Perfil cada direccion usa su id_direccion como key" name="Perfil cada direccion usa su id_direccion como key" time="0.095">
+    </testcase>
+  </testsuite>
+</testsuites>

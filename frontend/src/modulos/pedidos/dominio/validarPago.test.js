@@ -1,15 +1,11 @@
-// Tarea 10 – Unificar los dos componentes MetodoPago (validación en un solo lugar)
 import { validarPago } from "./validarPago";
 
 const tarjetaValida = { numero: "4111111111111111", nombre: "Ana Pérez", correo: "ana@gmail.com", fecha: "12/28", cvv: "123" };
 
 describe("validarPago", () => {
   test("un pago válido con tarjeta no tiene errores", () => {
-    // Arrange
     const datos = { monto: "50", deudaActual: 100, metodo: "tarjeta", tarjeta: tarjetaValida };
-    // Act
     const errores = validarPago(datos);
-    // Assert
     expect(errores).toEqual({});
   });
 
@@ -35,5 +31,15 @@ describe("validarPago", () => {
   ])("tarjeta: %s inválido", (campo, valor, mensaje) => {
     const errores = validarPago({ monto: "10", deudaActual: 100, metodo: "tarjeta", tarjeta: { ...tarjetaValida, [campo]: valor } });
     expect(errores[campo]).toBe(mensaje);
+  });
+});
+describe("validarPago - método de pago", () => {
+  test.each([undefined, "", "efectivo"])("método %p no es válido", (metodo) => {
+    expect(validarPago({ monto: "10", deudaActual: 100, metodo }).metodo).toBe("Seleccione un método de pago");
+  });
+
+  test.each(["paypal", "tarjeta"])("método %p es válido", (metodo) => {
+    const tarjeta = { numero: "4111111111111111", nombre: "Ana", correo: "a@b.com", fecha: "12/30", cvv: "123" };
+    expect(validarPago({ monto: "10", deudaActual: 100, metodo, tarjeta }).metodo).toBeUndefined();
   });
 });

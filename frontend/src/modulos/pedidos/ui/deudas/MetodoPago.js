@@ -23,7 +23,6 @@ export default function MetodoPago({ id_pedido, id_carrito, onPagoExitoso }) {
 
   const cargarDeuda = async () => {
     try {
-      // Lo que falta pagar del pedido (antes se usaba el total del carrito, sin descontar pagos previos)
       const data = id_pedido
         ? await pedidosApi.deudaDePedido(id_pedido)
         : await pedidosApi.deudaDeCarrito(id_carrito);
@@ -88,6 +87,8 @@ export default function MetodoPago({ id_pedido, id_carrito, onPagoExitoso }) {
           Tarjeta
         </label>
       </div>
+
+      {errores.metodo && <p className="text-red-500 text-sm">{errores.metodo}</p>}
 
       {metodo === "tarjeta" && (
         <FormularioTarjeta tarjeta={tarjeta} setTarjeta={setTarjeta} errores={errores} />

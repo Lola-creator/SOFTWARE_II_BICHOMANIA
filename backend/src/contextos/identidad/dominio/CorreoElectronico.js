@@ -1,9 +1,8 @@
 const { ErrorValidacion } = require("../../../compartido/dominio/errores");
 
-const LONGITUD_MAXIMA = 254; // RFC 5321
-const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LONGITUD_MAXIMA = 254; 
+const PATRON_CORREO = /^[^\s@]+@[^\s@.]+\.[^\s@.]+(?:\.[^\s@.]+)*$/;
 
-// Objeto de valor: un correo siempre normalizado (minúsculas, sin espacios) y con formato válido
 class CorreoElectronico {
     constructor(valor) {
         const normalizado = String(valor ?? "").trim().toLowerCase();
@@ -14,7 +13,6 @@ class CorreoElectronico {
         Object.freeze(this);
     }
 
-    // Rehidratación desde la BD: no se vuelve a validar (datos antiguos podrían no cumplir el formato)
     static desdePersistencia(valor) {
         const correo = Object.create(CorreoElectronico.prototype);
         correo.valor = String(valor ?? "").trim().toLowerCase();

@@ -4,9 +4,11 @@ const CLAVES_ANTIGUAS = ["rol", "id_usuario", "id_empleado"];
 const notificarCambio = () => window.dispatchEvent(new Event("storage"));
 
 const decodificarBase64Url = (texto) => {
-  const base64 = texto.replace(/-/g, "+").replace(/_/g, "/");
+  const base64 = texto.replaceAll("-", "+").replaceAll("_", "/");
   const binario = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
-  return new TextDecoder().decode(Uint8Array.from(binario, (caracter) => caracter.charCodeAt(0)));
+  return new TextDecoder().decode(
+    Uint8Array.from(binario, (caracter) => caracter.codePointAt(0))
+  );
 };
 
 const leerCargaDelToken = (token) => {

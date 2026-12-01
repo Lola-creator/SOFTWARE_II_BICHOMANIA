@@ -93,3 +93,12 @@ test("leerMuestras lanza un error claro si falta una columna requerida", () => {
     },
   );
 });
+
+test("las claves de umbrales.json coinciden con los nombres del .jmx", () => {
+  const config = require("./umbrales.json");
+  assert.equal(resolverUmbral("POST /registrar", config).p95Ms, 2000);
+  assert.equal(resolverUmbral("POST /login/user", config).p95Ms, 2000);
+  assert.equal(resolverUmbral("GET /productos", config).p95Ms, 500);
+  assert.equal(resolverUmbral("GET /producto/:id", config).p95Ms, 300);
+  assert.equal(resolverUmbral("GET /carrito", config).p95Ms, 1000);
+});

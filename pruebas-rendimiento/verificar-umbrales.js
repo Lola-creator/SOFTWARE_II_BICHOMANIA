@@ -242,6 +242,8 @@ function main(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--umbrales") {
       rutaUmbrales = argv[++i];
+    } else if (argv[i].toLowerCase().endsWith(".json")) {
+      rutaUmbrales = argv[i];
     } else {
       entradas.push(argv[i]);
     }

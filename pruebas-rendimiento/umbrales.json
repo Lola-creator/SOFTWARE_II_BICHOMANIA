@@ -1,8 +1,9 @@
 {
   "global": { "p95Ms": 1000, "maxErrorPct": 1 },
   "endpoints": {
-    "login":    { "p95Ms": 2000 },
-    "registro": { "p95Ms": 2000 },
-    "catalogo": { "p95Ms": 500 }
+    "/login/":         { "p95Ms": 2000 },
+    "POST /registrar": { "p95Ms": 2000 },
+    "GET /productos":  { "p95Ms": 500 },
+    "GET /producto/":  { "p95Ms": 300 }
   }
 }

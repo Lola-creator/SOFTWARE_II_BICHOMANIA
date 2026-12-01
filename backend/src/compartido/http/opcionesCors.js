@@ -1,16 +1,17 @@
 const ORIGEN_LOCAL = "http://localhost:3000";
 
 function crearOpcionesCors(env = process.env) {
-    const permitidos = (env.CORS_ORIGINS || ORIGEN_LOCAL)
-        .split(",")
-        .map((origen) => origen.trim())
-        .filter(Boolean);
+    const permitidos = new Set(
+        (env.CORS_ORIGINS || ORIGEN_LOCAL)
+            .split(",")
+            .map((origen) => origen.trim())
+            .filter(Boolean)
+    );
 
     return {
         origin(origen, callback) {
-          
             if (!origen) return callback(null, true);
-            callback(null, permitidos.includes(origen));
+            callback(null, permitidos.has(origen));
         },
     };
 }

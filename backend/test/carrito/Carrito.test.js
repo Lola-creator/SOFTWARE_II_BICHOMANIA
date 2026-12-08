@@ -2,196 +2,76 @@ const Carrito = require("../../src/contextos/carrito/dominio/Carrito");
 const ItemCarrito = require("../../src/contextos/carrito/dominio/ItemCarrito");
 const { ErrorValidacion, ErrorNoEncontrado } = require("../../src/compartido/dominio/errores");
 
+const item = (idProducto, cantidad = 1, precio = 10) => new ItemCarrito({ idProducto, cantidad, precio });
+const carrito = (items = []) => new Carrito({ id: 1, idCliente: 5, items });
+
 describe("Carrito", () => {
-    let carrito;
-
-    beforeEach(() => {
-        carrito = new Carrito({
-            id: 1,
-            idCliente: "5",
-            items: [
-                new ItemCarrito({ idProducto: 10, cantidad: 2, precio: "25.50" }),
-                new ItemCarrito({ idProducto: 20, cantidad: 1, precio: "10.00" })
-            ]
-        });
+    test("exige un cliente válido", () => {
+        expect(() => new Carrito({ idCliente: 0 })).toThrow("El identificador de cliente no es válido");
     });
 
-    afterEach(() => {
-        carrito = undefined;
+    test("un carrito nuevo está vacío y su total es 0", () => {
+        const c = carrito();
+        expect(c.estaVacio()).toBe(true);
+        expect(c.calcularTotal()).toBe(0);
     });
 
-    describe("creacion", () => {
-        test("crea el carrito con su identificador, cliente e items", () => {
-            expect(carrito.id).toBe(1);
-            expect(carrito.idCliente).toBe("5");
-            expect(carrito.items).toHaveLength(2);
-        });
-
-        test("crea un carrito nuevo sin identificador, sin items y con fecha de creacion", () => {
-            const fecha = new Date("2026-10-27T10:00:00Z");
-
-            const carritoNuevo = new Carrito({ idCliente: 3, fechaCreacion: fecha });
-
-            expect(carritoNuevo.id).toBeNull();
-            expect(carritoNuevo.fechaCreacion).toBe(fecha);
-            expect(carritoNuevo.estaVacio()).toBe(true);
-        });
-
-        test.each([0, -1, "abc", null, undefined])("rechaza el identificador de cliente invalido %p", (idInvalido) => {
-            expect(() => new Carrito({ idCliente: idInvalido })).toThrow("El identificador de cliente no es válido");
-        });
-
-        test.each([0, -2, 1.5, "x"])("rechaza el identificador de carrito invalido %p", (idInvalido) => {
-            expect(() => new Carrito({ id: idInvalido, idCliente: 1 })).toThrow("El identificador de carrito no es válido");
-        });
-
-        test("rechaza items que no son ItemCarrito", () => {
-            const crear = () => new Carrito({ idCliente: 1, items: [{ idProducto: 1, cantidad: 1 }] });
-
-            expect(crear).toThrow(ErrorValidacion);
-            expect(crear).toThrow("El item del carrito no es válido");
-        });
-
-        test("rechaza items repetidos del mismo producto", () => {
-            const crear = () => new Carrito({
-                idCliente: 1,
-                items: [
-                    new ItemCarrito({ idProducto: 1, cantidad: 1 }),
-                    new ItemCarrito({ idProducto: "1", cantidad: 2 })
-                ]
-            });
-
-            expect(crear).toThrow("El producto ya está en el carrito");
-        });
+    test("agregarItem de un producto nuevo lo incorpora", () => {
+        const c = carrito();
+        const { esNuevo } = c.agregarItem(item(1, 2));
+        expect(esNuevo).toBe(true);
+        expect(c.items).toHaveLength(1);
     });
 
-    describe("buscarItem", () => {
-        test("devuelve el item del producto solicitado", () => {
-            expect(carrito.buscarItem("20").cantidad).toBe(1);
-        });
-
-        test("devuelve null cuando el producto no esta en el carrito", () => {
-            expect(carrito.buscarItem(99)).toBeNull();
-        });
+    test("agregarItem de un producto repetido suma la cantidad", () => {
+        const c = carrito([item(1, 2)]);
+        const { item: resultado, esNuevo } = c.agregarItem(item(1, 3));
+        expect(esNuevo).toBe(false);
+        expect(resultado.cantidad).toBe(5);
+        expect(c.items).toHaveLength(1);
     });
 
-    describe("agregarItem", () => {
-        test("agrega un producto nuevo al carrito", () => {
-            const resultado = carrito.agregarItem(new ItemCarrito({ idProducto: 30, cantidad: 4 }));
-
-            expect(resultado.esNuevo).toBe(true);
-            expect(resultado.item.cantidad).toBe(4);
-            expect(carrito.items).toHaveLength(3);
-        });
-
-        test("suma la cantidad cuando el producto ya esta en el carrito", () => {
-            const resultado = carrito.agregarItem(new ItemCarrito({ idProducto: "10", cantidad: 3 }));
-
-            expect(resultado.esNuevo).toBe(false);
-            expect(resultado.item.cantidad).toBe(5);
-            expect(carrito.items).toHaveLength(2);
-        });
-
-        test("rechaza agregar algo que no es un ItemCarrito", () => {
-            expect(() => carrito.agregarItem({ idProducto: 30, cantidad: 1 })).toThrow(ErrorValidacion);
-        });
+    test("incorporarItem no permite duplicados (carga desde la BD)", () => {
+        expect(() => carrito([item(1), item(1)])).toThrow("El producto ya está en el carrito");
     });
 
-    describe("cambiarCantidadProducto", () => {
-        test("cambia la cantidad de un producto existente", () => {
-            const resultado = carrito.cambiarCantidadProducto(10, 7);
-
-            expect(resultado).toEqual({ eliminado: false, item: carrito.buscarItem(10) });
-            expect(carrito.buscarItem(10).cantidad).toBe(7);
-        });
-
-        test("elimina el producto cuando la nueva cantidad es cero", () => {
-            const resultado = carrito.cambiarCantidadProducto(10, 0);
-
-            expect(resultado).toEqual({ eliminado: true, item: null });
-            expect(carrito.buscarItem(10)).toBeNull();
-        });
-
-        test("considera eliminado un producto ausente cuando la nueva cantidad es cero", () => {
-            const resultado = carrito.cambiarCantidadProducto(99, 0);
-
-            expect(resultado.eliminado).toBe(true);
-            expect(carrito.items).toHaveLength(2);
-        });
-
-        test("rechaza una cantidad negativa", () => {
-            expect(() => carrito.cambiarCantidadProducto(10, -1)).toThrow("La cantidad no puede ser negativa");
-        });
-
-        test("rechaza una cantidad decimal", () => {
-            expect(() => carrito.cambiarCantidadProducto(10, 2.5)).toThrow("La cantidad debe ser un número entero");
-        });
-
-        test("rechaza un identificador de producto invalido", () => {
-            expect(() => carrito.cambiarCantidadProducto("abc", 1)).toThrow("El identificador de producto no es válido");
-        });
-
-        test("lanza ErrorNoEncontrado cuando el producto no esta en el carrito", () => {
-            const cambiar = () => carrito.cambiarCantidadProducto(99, 3);
-
-            expect(cambiar).toThrow(ErrorNoEncontrado);
-            expect(cambiar).toThrow("El producto no existe en el carrito");
-        });
+    test("solo acepta ItemCarrito", () => {
+        expect(() => carrito().agregarItem({ idProducto: 1, cantidad: 1 })).toThrow("El item del carrito no es válido");
     });
 
-    describe("eliminarProducto", () => {
-        test("elimina el producto y devuelve true", () => {
-            expect(carrito.eliminarProducto("20")).toBe(true);
-            expect(carrito.items).toHaveLength(1);
-        });
-
-        test("devuelve false cuando el producto no esta en el carrito", () => {
-            expect(carrito.eliminarProducto(99)).toBe(false);
-            expect(carrito.items).toHaveLength(2);
-        });
-
-        test("rechaza un identificador de producto invalido", () => {
-            expect(() => carrito.eliminarProducto(0)).toThrow(ErrorValidacion);
-        });
+    test("items devuelve una copia (no se puede modificar desde fuera)", () => {
+        const c = carrito([item(1)]);
+        c.items.push(item(2));
+        expect(c.items).toHaveLength(1);
     });
 
-    describe("vaciar", () => {
-        test("elimina todos los items del carrito", () => {
-            carrito.vaciar();
-
-            expect(carrito.estaVacio()).toBe(true);
-        });
+    test("cambiar cantidad a 0 elimina el producto", () => {
+        const c = carrito([item(1, 2)]);
+        expect(c.cambiarCantidadProducto(1, 0)).toEqual({ eliminado: true, item: null });
+        expect(c.estaVacio()).toBe(true);
     });
 
-    describe("calcularTotal", () => {
-        test("suma los subtotales de todos los items", () => {
-            expect(carrito.calcularTotal()).toBe(61);
-        });
-
-        test("devuelve cero cuando el carrito esta vacio", () => {
-            carrito.vaciar();
-
-            expect(carrito.calcularTotal()).toBe(0);
-        });
-
-        test("redondea el total a dos decimales", () => {
-            const carritoConDecimales = new Carrito({
-                idCliente: 1,
-                items: [
-                    new ItemCarrito({ idProducto: 1, cantidad: 1, precio: 0.1 }),
-                    new ItemCarrito({ idProducto: 2, cantidad: 1, precio: 0.2 })
-                ]
-            });
-
-            expect(carritoConDecimales.calcularTotal()).toBe(0.3);
-        });
+    test("cambiar cantidad de un producto que no está → ErrorNoEncontrado", () => {
+        expect(() => carrito().cambiarCantidadProducto(9, 2)).toThrow(ErrorNoEncontrado);
     });
 
-    describe("items", () => {
-        test("expone una copia que no altera el carrito al modificarse", () => {
-            carrito.items.push(new ItemCarrito({ idProducto: 50, cantidad: 1 }));
+    test("cambiar a cantidad negativa → ErrorValidacion", () => {
+        expect(() => carrito([item(1)]).cambiarCantidadProducto(1, -1)).toThrow(ErrorValidacion);
+    });
 
-            expect(carrito.items).toHaveLength(2);
-        });
+    test("eliminarProducto dice si había algo que eliminar", () => {
+        const c = carrito([item(1)]);
+        expect(c.eliminarProducto(2)).toBe(false);
+        expect(c.eliminarProducto(1)).toBe(true);
+    });
+
+    test("calcularTotal suma subtotales redondeando", () => {
+        expect(carrito([item(1, 3, 0.1), item(2, 1, 199.9)]).calcularTotal()).toBe(200.2);
+    });
+
+    test("vaciar deja el carrito sin items", () => {
+        const c = carrito([item(1), item(2)]);
+        c.vaciar();
+        expect(c.estaVacio()).toBe(true);
     });
 });

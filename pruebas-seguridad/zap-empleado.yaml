@@ -1,0 +1,90 @@
+env:
+  contexts:
+  - name: bichomania-empleado
+    urls:
+    - http://localhost:3001
+    includePaths:
+    - http://localhost:3001/.*
+    excludePaths:
+    - http://localhost:3001/login/.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+- type: script
+  parameters:
+    action: add
+    type: httpsender
+    engine: "ECMAScript : Graal.js"
+    name: token-empleado
+    inline: |
+      var token = Java.type("java.lang.System").getenv("ZAP_TOKEN_EMPLEADO");
+      function sendingRequest(msg, initiator, helper) {
+        if (token && msg.getRequestHeader().getURI().toString().startsWith("http://localhost:3001")) {
+          msg.getRequestHeader().setHeader("Authorization", "Bearer " + token);
+        }
+      }
+      function responseReceived(msg, initiator, helper) {}
+- type: requestor
+  requests:
+  - url: http://localhost:3001/clientes
+    method: GET
+    responseCode: 200
+  - url: http://localhost:3001/encuestas
+    method: GET
+  - url: http://localhost:3001/categorias
+    method: POST
+    data: '{"nombre": "Categoria ZAP"}'
+    headers:
+    - Content-Type:application/json
+  - url: http://localhost:3001/marcas
+    method: POST
+    data: '{"nombre": "Marca ZAP", "pais": "Perú"}'
+    headers:
+    - Content-Type:application/json
+  - url: http://localhost:3001/paises
+    method: POST
+    data: '{"nombre": "Pais ZAP"}'
+    headers:
+    - Content-Type:application/json
+  - url: http://localhost:3001/crear_encuesta
+    method: POST
+    data: '{"fecha_inicio": "2026-12-01", "fecha_fin": "2026-12-31", "descripcion": "Encuesta ZAP", "opciones": [{"opcion_equipo": "Alianza Lima", "opcion_liga": "Liga 1", "categoria": "Camisetas"}, {"opcion_equipo":
+      "Real Madrid", "opcion_liga": "Champions League", "categoria": "Camisetas"}]}'
+    headers:
+    - Content-Type:application/json
+  - url: http://localhost:3001/productos/agregar
+    method: POST
+    data: '{"nombre": "Producto ZAP", "caracteristica": "M", "precio": 10, "id_categoria": 1, "id_competencia": 1, "id_marca": 1, "id_equipo": 1}'
+    headers:
+    - Content-Type:application/json
+- type: passiveScan-wait
+  parameters:
+    maxDuration: 2
+- type: activeScan
+  parameters:
+    context: bichomania-empleado
+    maxScanDurationInMins: 5
+    maxRuleDurationInMins: 1
+- type: passiveScan-wait
+  parameters:
+    maxDuration: 2
+- type: report
+  parameters:
+    template: traditional-html
+    reportDir: ${ZAP_REPORTES}
+    reportFile: zap-empleado
+    reportTitle: Bichomanía · ZAP · API con sesión de empleado
+- type: report
+  parameters:
+    template: traditional-json
+    reportDir: ${ZAP_REPORTES}
+    reportFile: zap-empleado
+- type: exitStatus
+  parameters:
+    errorLevel: High
+    warnLevel: Medium
+    okExitValue: 0
+    warnExitValue: 0
+    errorExitValue: 1

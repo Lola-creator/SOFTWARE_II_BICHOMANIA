@@ -1,0 +1,75 @@
+env:
+  contexts:
+  - name: bichomania-publico
+    urls:
+    - http://localhost:3000
+    - http://localhost:3001
+    includePaths:
+    - http://localhost:3000/.*
+    - http://localhost:3001/.*
+    excludePaths:
+    - http://localhost:3001/login/.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+- type: spider
+  parameters:
+    context: bichomania-publico
+    url: http://localhost:3000
+    maxDuration: 2
+- type: requestor
+  requests:
+  - url: http://localhost:3001/productos
+    method: GET
+  - url: http://localhost:3001/productos?categoria=1&nombre=camiseta
+    method: GET
+  - url: http://localhost:3001/producto/1
+    method: GET
+  - url: http://localhost:3001/listas
+    method: GET
+  - url: http://localhost:3001/categorias
+    method: GET
+  - url: http://localhost:3001/paises
+    method: GET
+  - url: http://localhost:3001/ciudades?id_pais=1
+    method: GET
+  - url: http://localhost:3001/resenas/1
+    method: GET
+  - url: http://localhost:3001/encuestas-activas
+    method: GET
+  - url: http://localhost:3001/registrar
+    method: POST
+    data: '{"correo_electronico": "zap@gmail.com", "nombre": "Zap", "apellido_paterno": "Scan", "telefono": "999999999", "dni": "12345678", "contrasena": "Zap12345"}'
+    headers:
+    - Content-Type:application/json
+- type: passiveScan-wait
+  parameters:
+    maxDuration: 2
+- type: activeScan
+  parameters:
+    context: bichomania-publico
+    maxScanDurationInMins: 5
+    maxRuleDurationInMins: 1
+- type: passiveScan-wait
+  parameters:
+    maxDuration: 2
+- type: report
+  parameters:
+    template: traditional-html
+    reportDir: ${ZAP_REPORTES}
+    reportFile: zap-publico
+    reportTitle: Bichomanía · ZAP · frontend y API pública
+- type: report
+  parameters:
+    template: traditional-json
+    reportDir: ${ZAP_REPORTES}
+    reportFile: zap-publico
+- type: exitStatus
+  parameters:
+    errorLevel: High
+    warnLevel: Medium
+    okExitValue: 0
+    warnExitValue: 0
+    errorExitValue: 1

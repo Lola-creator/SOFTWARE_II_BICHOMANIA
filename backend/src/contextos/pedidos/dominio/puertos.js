@@ -17,6 +17,7 @@ class RepositorioPedidos {
 // Contexto Carrito visto desde Pedidos: al convertir un carrito en pedido se cierra y se abre uno nuevo
 class GestorCarritos {
     async cerrarYAbrirNuevo(idCarrito, fecha) { exigirImplementacion("cerrarYAbrirNuevo"); } // id del carrito nuevo
+    async idClienteDe(idCarrito) { exigirImplementacion("idClienteDe"); }
 }
 
 // Contexto Identidad visto desde Pedidos: devolver dinero al saldo del cliente

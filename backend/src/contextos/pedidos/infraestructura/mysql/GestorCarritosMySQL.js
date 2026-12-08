@@ -13,6 +13,11 @@ class GestorCarritosMySQL extends GestorCarritos {
         return enTransaccion(this.conexion, (tx) => GestorCarritosMySQL.cerrarYAbrirNuevoEn(tx, idCarrito, fecha));
     }
 
+    async idClienteDe(idCarrito) {
+        const [filas] = await this.conexion.execute("SELECT id_cliente FROM carritos WHERE id_carrito = ?", [idCarrito]);
+        return filas.length ? filas[0].id_cliente : null;
+    }
+
     static async cerrarYAbrirNuevoEn(tx, idCarrito, fecha) {
         await tx.execute("UPDATE carritos SET id_estado = ? WHERE id_carrito = ?", [ESTADOS_CARRITO.CERRADO, idCarrito]);
         const [r] = await tx.execute(`

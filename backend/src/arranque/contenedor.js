@@ -62,6 +62,7 @@ const crearContenedor = ({
         resenaService: new ResenaService(persistencia.resenas),
         pedidoService: new PedidoService({
             repositorioPedidos: persistencia.pedidos,
+            gestorCarritos: persistencia.gestorCarritos,
             monederoClientes: new MonederoClientesIdentidad(identidadService),
         }),
         generadorBoleta: new BoletaPdfKit(),

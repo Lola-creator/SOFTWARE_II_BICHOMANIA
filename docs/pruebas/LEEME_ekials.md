@@ -53,7 +53,7 @@ Lo que no depende de nadie (unitarias y FIX) puedes subirlo ya.
 ```bat
 :: 1) Backend EN MEMORIA (no toca MySQL; trae admin@bichomania.com / Admin1234 y cliente@gmail.com / Cliente123)
 cd backend
-set PERSISTENCIA=memoria&& set LOGIN_MAX_INTENTOS=1000&& set TOKEN_SECRETO=secreto-local-pruebas&& node index.js
+set PERSISTENCIA=memoria&& set LOGIN_MAX_INTENTOS=1000&& set TOKEN_SECRETO=secreto-local-pruebas-bichomania-2026&& node index.js
 
 :: 2) Frontend (otra consola)
 cd frontend

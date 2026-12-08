@@ -27,12 +27,13 @@ describe("Flujo de compra con persistencia en memoria", () => {
         const { id_direccion } = await c.ubicacionService.agregarDireccion({
             distrito: "Miraflores", calle: "Av. Larco 1", referencia: "Parque", codigo_postal: "15074", id_cliente, id_ciudad: 1,
         });
-        await expect(c.pedidoService.deudaDeCarrito(carrito.id_carrito)).resolves.toEqual({ deuda: 399.8 });
+        const ana = { id: id_cliente, rol: "cliente" };
+        await expect(c.pedidoService.deudaDeCarrito(carrito.id_carrito, ana)).resolves.toEqual({ deuda: 399.8 });
 
-        const { id_pedido, nuevo_carrito } = await c.pedidoService.crearDesdeCarrito({ id_carrito: carrito.id_carrito, id_direccion });
+        const { id_pedido, nuevo_carrito } = await c.pedidoService.crearDesdeCarrito({ id_carrito: carrito.id_carrito, id_direccion }, ana);
         expect(nuevo_carrito).not.toBe(carrito.id_carrito);
 
-        await c.pedidoService.registrarPago({ id_pedido, metodo_pago: "yape", monto: 100 });
+        await c.pedidoService.registrarPago({ id_pedido, metodo_pago: "yape", monto: 100 }, ana);
         expect(await c.pedidoService.listarDeudas(id_cliente)).toMatchObject([{ id_pedido, total: 399.8, pagado: 100 }]);
 
         await expect(c.pedidoService.anular(id_pedido, { id: id_cliente + 100, rol: "cliente" })).rejects.toThrow("No puedes anular un pedido de otro cliente");
@@ -42,13 +43,14 @@ describe("Flujo de compra con persistencia en memoria", () => {
     });
 
     test("pagar todo convierte el pedido en compra y genera boleta", async () => {
+        const cliente = { id: 1, rol: "cliente" };
         await c.carritoService.agregarProducto("1", 1, 1);
         const { id_carrito } = await c.carritoService.obtenerCarrito("1");
-        const { id_pedido } = await c.pedidoService.crearDesdeCarrito({ id_carrito, id_direccion: 1 });
-        const r = await c.pedidoService.registrarPago({ id_pedido, metodo_pago: "tarjeta", monto: 199.9 });
+        const { id_pedido } = await c.pedidoService.crearDesdeCarrito({ id_carrito, id_direccion: 1 }, cliente);
+        const r = await c.pedidoService.registrarPago({ id_pedido, metodo_pago: "tarjeta", monto: 199.9 }, cliente);
         expect(r.deudaRestante).toBe(0);
         expect(await c.pedidoService.listarCompras(1)).toHaveLength(1);
-        const boleta = await c.pedidoService.obtenerBoleta(id_pedido);
+        const boleta = await c.pedidoService.obtenerBoleta(id_pedido, cliente);
         expect(boleta.total).toBe(199.9);
         expect(boleta.productos[0].equipo).toBe("Alianza Lima");
     });

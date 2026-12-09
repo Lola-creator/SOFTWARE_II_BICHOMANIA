@@ -1,4 +1,5 @@
 const RepositorioClasificaciones = require("../../dominio/RepositorioClasificaciones");
+
 const TABLAS = {
     categorias:   { tabla: "categoria",    id: "id_categoria" },
     marcas:       { tabla: "marcas",       id: "id_marca" },

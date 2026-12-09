@@ -107,6 +107,11 @@ class GestorCarritosMemoria extends GestorCarritos {
         return GestorCarritosMemoria.cerrarYAbrirNuevoEn(this.bd, idCarrito, fecha);
     }
 
+    async idClienteDe(idCarrito) {
+        const carrito = this.bd.primero("carritos", (c) => mismoId(c.id_carrito, idCarrito));
+        return carrito ? carrito.id_cliente : null;
+    }
+
     static cerrarYAbrirNuevoEn(bd, idCarrito, fecha) {
         const carrito = bd.primero("carritos", (c) => mismoId(c.id_carrito, idCarrito));
         if (!carrito) return null;

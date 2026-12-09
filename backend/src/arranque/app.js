@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const { crearOpcionesCors } = require("../compartido/http/opcionesCors");
+const { cabecerasSeguridad } = require("../compartido/http/cabecerasSeguridad");
 const crearRutasIdentidad = require("../contextos/identidad/http/rutasIdentidad");
 const crearRutasCatalogo = require("../contextos/catalogo/http/rutasCatalogo");
 const crearRutasCarrito = require("../contextos/carrito/http/rutasCarrito");
@@ -13,6 +14,8 @@ const { RUTAS_PUBLICAS, RUTAS_SOLO_EMPLEADOS } = require("./reglasAcceso");
 
 const crearApp = (contenedor) => {
     const app = express();
+    app.disable("x-powered-by");
+    app.use(cabecerasSeguridad());
     app.use(cors(crearOpcionesCors()));  
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));

@@ -65,10 +65,10 @@ class Pedido {
         return this.pagado;
     }
 
-    verificarPropietario(idCliente) {
+    verificarPropietario(idCliente, mensaje = "No puedes anular un pedido de otro cliente") {
         const sinCliente = idCliente === undefined || idCliente === null || idCliente === "";
         if (sinCliente || String(idCliente) !== String(this.idCliente)) {
-            throw new ErrorNoAutorizado("No puedes anular un pedido de otro cliente");
+            throw new ErrorNoAutorizado(mensaje);
         }
     }
 }

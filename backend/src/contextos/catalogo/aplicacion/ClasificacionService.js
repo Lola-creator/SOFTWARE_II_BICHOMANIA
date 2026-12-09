@@ -1,5 +1,5 @@
 const Clasificacion = require("../dominio/Clasificacion");
-const { ErrorNoEncontrado } = require("../../../compartido/dominio/errores");
+const { ErrorNoEncontrado, ErrorValidacion } = require("../../../compartido/dominio/errores");
 const { validarIdentificador } = require("../../../compartido/dominio/validaciones");
 const ejecutar = require("../../../compartido/aplicacion/ejecutarPersistencia");
 
@@ -39,6 +39,9 @@ class ClasificacionService {
     async eliminar(tipo, id) {
         const definicion = Clasificacion.definicionDe(tipo);
         validarIdentificador(id, tipo);
+        // FIX-06: en MySQL la FK hacía fallar con "Error al eliminar" (500) y en memoria dejaba productos huérfanos
+        const enUso = await ejecutar(() => this.repositorio.estaEnUso(tipo, id), "Error al eliminar");
+        if (enUso) throw new ErrorValidacion("No se puede eliminar: hay productos que la usan");
         const filas = await ejecutar(() => this.repositorio.eliminar(tipo, id), "Error al eliminar");
         if (filas === 0) throw new ErrorNoEncontrado(definicion.noEncontrado);
         return { message: definicion.eliminado };

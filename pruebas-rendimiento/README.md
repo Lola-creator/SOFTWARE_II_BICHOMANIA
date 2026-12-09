@@ -22,7 +22,7 @@ Jenkins corre **todos** los `.jmx` de esta carpeta. Si quieres separar escenario
 ```bat
 :: 1) backend en memoria (otra consola) — LOGIN_MAX_INTENTOS alto o el límite de 5 logins/min da errores falsos
 cd backend
-set PERSISTENCIA=memoria&& set LOGIN_MAX_INTENTOS=100000&& set TOKEN_SECRETO=local&& node index.js
+set PERSISTENCIA=memoria&& set LOGIN_MAX_INTENTOS=100000&& set TOKEN_SECRETO=secreto-solo-para-pruebas-jenkins-local&& node index.js
 
 :: 2) carga (en pruebas-rendimiento)
 cd pruebas-rendimiento

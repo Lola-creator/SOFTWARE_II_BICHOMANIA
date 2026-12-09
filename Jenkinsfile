@@ -27,6 +27,8 @@ def apagarAppDePruebas() {
 def hayFuncionales() { return params.PRUEBAS_SELENIUM && fileExists('pruebas-funcionales/pom.xml') }
 def hayRendimiento() { return params.PRUEBAS_RENDIMIENTO && fileExists('pruebas-rendimiento/umbrales.json') }
 def haySeguridad()   { return params.PRUEBAS_SEGURIDAD && fileExists('pruebas-seguridad/obtener-token.js') }
+def hayApi()         { return params.PRUEBAS_API && fileExists('pruebas-api') }
+def necesitaApp()    { return hayFuncionales() || hayApi() || hayRendimiento() || haySeguridad() }
 
 pipeline {
     agent any
@@ -38,6 +40,8 @@ pipeline {
     parameters {
         booleanParam(name: 'PRUEBAS_SELENIUM', defaultValue: true,
             description: 'TEST-02 · Pruebas funcionales Maven + Selenium (backend EN MEMORIA; necesita Chrome)')
+        booleanParam(name: 'PRUEBAS_API', defaultValue: true,
+            description: 'API · Pruebas automatizadas de API: códigos HTTP, tiempos y valores de negocio (carpeta pruebas-api/)')
         booleanParam(name: 'PRUEBAS_RENDIMIENTO', defaultValue: true,
             description: 'REN · Pruebas de rendimiento con JMeter (carpeta pruebas-rendimiento/)')
         string(name: 'JMETER_HOME', defaultValue: 'C:\\apache-jmeter-5.6.3',
@@ -69,6 +73,7 @@ pipeline {
         timestamps()
         timeout(time: 90, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '15'))
+        disableConcurrentBuilds()   
     }
 
     stages {
@@ -100,7 +105,7 @@ pipeline {
         }
 
         stage('Levantar app de pruebas') {
-            when { expression { hayFuncionales() || hayRendimiento() || haySeguridad() } }
+            when { expression { necesitaApp() } }
             environment {
                 PERSISTENCIA = 'memoria'                 
                 LOGIN_MAX_INTENTOS = '100000'             
@@ -159,17 +164,21 @@ pipeline {
         }
 
         stage('Pruebas de API') {
-            when { expression { fileExists('pruebas-api/api.test.js') } }
+            when { expression { hayApi() } }
             steps {
-                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
-                    script {
-                        if (isUnix()) { sh 'mkdir -p pruebas-api/reportes' } else { bat 'if not exist pruebas-api\reportes mkdir pruebas-api\reportes' }
-                    }
-                    ejecutar 'node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=pruebas-api/reportes/junit-api.xml pruebas-api/api.test.js'
+               
+                dir('pruebas-api/reportes') { writeFile file: '.gitkeep', text: '' }
+                script {
+               
+                    def pruebas = archivos('pruebas-api', '*.test.js').collect { "pruebas-api/${it}" }.join(' ')
+                    if (!pruebas) { error 'No hay archivos *.test.js en pruebas-api/' }
+                    ejecutar "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=pruebas-api/reportes/junit-api.xml ${pruebas}"
                 }
             }
             post {
-                always { junit allowEmptyResults: true, testResults: 'pruebas-api/reportes/*.xml' }
+                always {
+                    junit allowEmptyResults: true, testResults: 'pruebas-api/reportes/*.xml'
+                }
             }
         }
 
@@ -194,7 +203,7 @@ pipeline {
                                      "-e -o reporte/${nombre} -JHOST=localhost -JPUERTO=3001 " +
                                      "-JHILOS=${params.JMETER_HILOS} -JDURACION=${params.JMETER_DURACION}"
                         }
-                 
+        
                         ejecutar 'node verificar-umbrales.js resultados umbrales.json'
                     }
                 }
@@ -249,7 +258,7 @@ pipeline {
         }
 
         stage('Apagar app de pruebas') {
-            when { expression { hayFuncionales() || hayRendimiento() || haySeguridad() } }
+            when { expression { necesitaApp() } }
             steps {
                 script { apagarAppDePruebas() }
             }
@@ -284,12 +293,12 @@ pipeline {
                 ejecutar 'docker compose up -d --build'
                 script {
                     if (isUnix()) {
-                        sh 'for i in $(seq 1 60); do curl -sf localhost:3001/productos >/dev/null && curl -sf localhost:3000 >/dev/null && exit 0; sleep 3; done; docker compose logs; exit 1'
+                        sh 'for i in $(seq 1 60); do curl -sf localhost:8001/productos >/dev/null && curl -sf localhost:8000 >/dev/null && exit 0; sleep 3; done; docker compose logs; exit 1'
                     } else {
                         powershell '''
                             for ($i = 0; $i -lt 60; $i++) {
-                                try { Invoke-WebRequest http://localhost:3001/productos -UseBasicParsing | Out-Null
-                                      Invoke-WebRequest http://localhost:3000 -UseBasicParsing | Out-Null; exit 0 } catch { Start-Sleep 3 }
+                                try { Invoke-WebRequest http://localhost:8001/productos -UseBasicParsing | Out-Null
+                                      Invoke-WebRequest http://localhost:8000 -UseBasicParsing | Out-Null; exit 0 } catch { Start-Sleep 3 }
                             }
                             docker compose logs
                             exit 1
@@ -307,7 +316,8 @@ pipeline {
             junit allowEmptyResults: true, testResults: '''
                 backend/reportes/*.xml,
                 frontend/reportes/*.xml,
-                pruebas-funcionales/target/surefire-reports/*.xml
+                pruebas-funcionales/target/surefire-reports/*.xml,
+                pruebas-api/reportes/*.xml
             '''
             archiveArtifacts allowEmptyArchive: true, artifacts: 'backend/coverage/lcov-report/**, frontend/coverage/lcov-report/**, **/*.log'
         }

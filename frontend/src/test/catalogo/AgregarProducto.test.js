@@ -1,4 +1,4 @@
-// TEST-F12 · Agregar producto (empleado). Responsable: paoloavalos
+
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AgregarProducto from "../../modulos/catalogo/ui/gestion-productos/AgregarProducto";
 import { catalogoApi } from "../../modulos/catalogo/infraestructura/catalogoApi";
@@ -18,7 +18,6 @@ const LISTAS = {
 };
 const imagen = new File(["png"], "camiseta.png", { type: "image/png" });
 
-// En /productos/agregar hay tres formularios; este es el de "Agregar Producto"
 const formulario = () => screen.getByRole("heading", { name: "Agregar Producto" }).parentElement.querySelector("form");
 const campo = (nombre) => formulario().querySelector(`[name="${nombre}"]`);
 

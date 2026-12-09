@@ -46,14 +46,17 @@ class ProductoRepositoryMemoria extends RepositorioProducto {
         this.bd.eliminar("productos", (f) => mismoId(f.id_producto, id));
     }
 
-    async listar({ categoria, marca, equipo, competencia, nombre } = {}) {
-        return this.bd.tabla("productos")
+    async listar({ categoria, marca, equipo, competencia, nombre } = {}, paginacion) {
+        const filas = this.bd.tabla("productos")
             .filter((f) => !categoria || mismoId(f.id_categoria, categoria))
             .filter((f) => !competencia || mismoId(f.id_competencia, competencia))
             .filter((f) => !marca || mismoId(f.id_marca, marca))
             .filter((f) => !equipo || mismoId(f.id_equipo, equipo))
-            .filter((f) => !nombre || f.nombre.toLowerCase().includes(String(nombre).toLowerCase()))
-            .map((f) => this.#detalle(f));
+            .filter((f) => !nombre || f.nombre.toLowerCase().includes(String(nombre).toLowerCase()));
+        const pagina = paginacion
+            ? filas.slice(paginacion.desplazamiento, paginacion.desplazamiento + paginacion.limite)
+            : filas;
+        return pagina.map((f) => this.#detalle(f));
     }
 
     async buscarDetalle(id) {

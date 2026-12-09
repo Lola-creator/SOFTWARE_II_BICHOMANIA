@@ -88,7 +88,7 @@ class ProductoRepository extends RepositorioProducto {
     }
   }
 
-  async listar({ categoria, marca, equipo, competencia, nombre } = {}) {
+  async listar({ categoria, marca, equipo, competencia, nombre } = {}, paginacion) {
     let query = `${this._selectDetalle()} WHERE 1 = 1`;
     const params = [];
     if (categoria)   { query += " AND p.id_categoria = ?";   params.push(categoria); }
@@ -96,6 +96,10 @@ class ProductoRepository extends RepositorioProducto {
     if (marca)       { query += " AND mp.id_marca = ?";      params.push(marca); }
     if (equipo)      { query += " AND ep.id_equipo = ?";     params.push(equipo); }
     if (nombre)      { query += " AND p.nombre LIKE ?";      params.push(`%${nombre}%`); }
+    if (paginacion) {
+      query += " ORDER BY p.id_producto LIMIT ? OFFSET ?";
+      params.push(paginacion.limite, paginacion.desplazamiento);
+    }
     try {
       const [rows] = await this.dbp.query(query, params);
       return rows;

@@ -1,4 +1,4 @@
-// Punto de entrada: carga el entorno, arma el contenedor y levanta el servidor HTTP.
+
 require("dotenv").config({ path: process.env.ENV_FILE || ".env.local" });
 const { crearContenedor } = require("./src/arranque/contenedor");
 const { sembrarDatosDemo } = require("./src/arranque/persistenciaMemoria");

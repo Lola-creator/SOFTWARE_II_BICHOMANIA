@@ -1,0 +1,2841 @@
+openapi: 3.0.3
+info:
+  title: API Bichomania
+  version: 1.0.0
+  description: >-
+    API REST de la tienda Bichomania (articulos deportivos). El backend esta organizado
+    en contextos (identidad, catalogo, carrito, pedidos, ubicaciones, resenas y encuestas).
+    Las rutas protegidas piden el token que devuelve el login en la cabecera
+    `Authorization: Bearer <token>`.
+servers:
+  - url: http://localhost:3001
+    description: Backend local
+security:
+  - bearerAuth: []
+tags:
+  - name: Identidad
+    description: Registro e inicio de sesion de clientes y empleados, perfil y listado de clientes.
+  - name: Catalogo
+    description: Productos con filtros y paginacion, y sus clasificaciones (categorias, marcas, equipos y competencias).
+  - name: Carrito
+    description: Carrito activo del cliente autenticado y sus productos.
+  - name: Pedidos
+    description: Pedidos creados desde el carrito, pagos, deudas, compras y boleta en PDF.
+  - name: Ubicaciones
+    description: Paises, ciudades y direcciones de entrega del cliente.
+  - name: Resenas
+    description: Resenas y puntuaciones de los clientes sobre los productos.
+  - name: Encuestas
+    description: Encuestas creadas por empleados, votos de los clientes y opcion ganadora.
+  - name: Sistema
+    description: Estado del servidor y de la conexion a la base de datos.
+
+paths:
+  /:
+    get:
+      tags: [Sistema]
+      summary: Comprueba que el servidor esta activo
+      operationId: estadoServidor
+      security: []
+      responses:
+        "200":
+          description: Servidor activo
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Servidor funcionando.
+
+  /test-db:
+    get:
+      tags: [Sistema]
+      summary: Prueba la conexion a la base de datos
+      operationId: probarBaseDeDatos
+      responses:
+        "200":
+          description: Resultado de una consulta simple
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    resultado:
+                      type: integer
+              example:
+                - resultado: 2
+        "401":
+          $ref: "#/components/responses/SinToken"
+
+  /registrar:
+    post:
+      tags: [Identidad]
+      summary: Registra un cliente nuevo
+      operationId: registrarCliente
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistroCliente"
+      responses:
+        "200":
+          description: Cliente registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  id_cliente:
+                    type: integer
+              example:
+                message: Usuario registrado exitosamente
+                id_cliente: 2
+        "400":
+          description: Datos invalidos o correo ya registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorMensaje"
+              example:
+                message: El correo ya está registrado
+
+  /login/user:
+    post:
+      tags: [Identidad]
+      summary: Inicia sesion como cliente y devuelve el token
+      operationId: iniciarSesionCliente
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credenciales"
+            example:
+              correo: cliente@gmail.com
+              password: Cliente123
+      responses:
+        "200":
+          description: Sesion iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SesionCliente"
+        "401":
+          description: Contrasena incorrecta
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Contraseña incorrecta
+        "404":
+          description: El correo no esta registrado
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Usuario no encontrado
+        "429":
+          $ref: "#/components/responses/DemasiadosIntentos"
+
+  /login/employee:
+    post:
+      tags: [Identidad]
+      summary: Inicia sesion como empleado y devuelve el token
+      operationId: iniciarSesionEmpleado
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credenciales"
+            example:
+              correo: admin@bichomania.com
+              password: Admin1234
+      responses:
+        "200":
+          description: Sesion iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SesionEmpleado"
+        "401":
+          description: Contrasena incorrecta
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Contraseña incorrecta
+        "404":
+          description: El correo no pertenece a un empleado
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Empleado no encontrado
+        "429":
+          $ref: "#/components/responses/DemasiadosIntentos"
+
+  /profile:
+    get:
+      tags: [Identidad]
+      summary: Perfil del cliente autenticado
+      operationId: obtenerPerfil
+      responses:
+        "200":
+          description: Datos del cliente del token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Perfil"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+        "404":
+          description: El cliente ya no existe
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Usuario no encontrado
+
+  /clientes:
+    get:
+      tags: [Identidad]
+      summary: Lista todos los clientes (solo empleados)
+      operationId: listarClientes
+      responses:
+        "200":
+          description: Clientes registrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Cliente"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /productos:
+    get:
+      tags: [Catalogo]
+      summary: Lista productos con filtros y paginacion
+      description: >-
+        Devuelve una pagina de productos ordenados por id. Si no se envian `pagina` ni `limite`
+        se devuelve la primera pagina con hasta 100 productos. Un `limite` mayor a 100 se recorta a 100.
+      operationId: listarProductos
+      security: []
+      parameters:
+        - name: pagina
+          in: query
+          description: Numero de pagina, empieza en 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: limite
+          in: query
+          description: Productos por pagina (maximo 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+          example: 20
+        - name: categoria
+          in: query
+          description: Id de la categoria
+          schema:
+            type: integer
+        - name: marca
+          in: query
+          description: Id de la marca
+          schema:
+            type: integer
+        - name: equipo
+          in: query
+          description: Id del equipo
+          schema:
+            type: integer
+        - name: competencia
+          in: query
+          description: Id de la competencia
+          schema:
+            type: integer
+        - name: nombre
+          in: query
+          description: Texto que debe contener el nombre del producto
+          schema:
+            type: string
+          example: Camiseta
+      responses:
+        "200":
+          description: Pagina de productos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Producto"
+        "400":
+          description: Parametros de paginacion invalidos
+          content:
+            text/html:
+              schema:
+                type: string
+              example: El parámetro pagina debe ser un entero mayor que cero
+
+  /producto/{id}:
+    get:
+      tags: [Catalogo]
+      summary: Detalle de un producto
+      operationId: obtenerProducto
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/IdProducto"
+      responses:
+        "200":
+          description: Producto encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Producto"
+        "404":
+          $ref: "#/components/responses/ProductoNoEncontrado"
+
+  /productos/agregar:
+    post:
+      tags: [Catalogo]
+      summary: Registra un producto con su imagen (solo empleados)
+      operationId: agregarProducto
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/FormularioProducto"
+              required: [nombre, precio, id_categoria, id_competencia, id_marca, id_equipo, imagen]
+      responses:
+        "200":
+          description: Producto registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  id_producto:
+                    type: integer
+              example:
+                message: Producto registrado correctamente
+                id_producto: 2
+        "400":
+          description: Faltan campos, precio invalido o el archivo no es una imagen
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Falta llenar campos obligatorios
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /productos/editar/{id}:
+    put:
+      tags: [Catalogo]
+      summary: Edita un producto; la imagen es opcional (solo empleados)
+      operationId: editarProducto
+      parameters:
+        - $ref: "#/components/parameters/IdProducto"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/FormularioProducto"
+              required: [nombre, precio]
+      responses:
+        "200":
+          description: Producto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Producto"
+        "400":
+          description: Datos invalidos
+          content:
+            text/html:
+              schema:
+                type: string
+              example: El precio debe ser mayor que 0
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          $ref: "#/components/responses/ProductoNoEncontrado"
+
+  /productos/eliminar/{id}:
+    delete:
+      tags: [Catalogo]
+      summary: Elimina un producto y su imagen (solo empleados)
+      operationId: eliminarProducto
+      parameters:
+        - $ref: "#/components/parameters/IdProducto"
+      responses:
+        "200":
+          description: Producto eliminado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: Producto eliminado correctamente
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          $ref: "#/components/responses/ProductoNoEncontrado"
+
+  /listas:
+    get:
+      tags: [Catalogo]
+      summary: Todas las clasificaciones en una sola respuesta
+      operationId: listarClasificaciones
+      security: []
+      responses:
+        "200":
+          description: Categorias, competencias, equipos y marcas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categorias:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Clasificacion"
+                  competencias:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Clasificacion"
+                  equipos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Clasificacion"
+                  marcas:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Clasificacion"
+              example:
+                categorias:
+                  - id_categoria: 1
+                    nombre: Camisetas
+                competencias:
+                  - id_competencia: 1
+                    nombre: Liga 1
+                equipos:
+                  - id_equipo: 1
+                    nombre: Alianza Lima
+                    pais: Perú
+                marcas:
+                  - id_marca: 2
+                    nombre: Nike
+                    pais: Estados Unidos
+
+  /categorias:
+    get:
+      tags: [Catalogo]
+      summary: Lista las categorias
+      operationId: listarCategorias
+      security: []
+      responses:
+        "200":
+          description: Categorias
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Clasificacion"
+              example:
+                - id_categoria: 1
+                  nombre: Camisetas
+                - id_categoria: 2
+                  nombre: Shorts
+    post:
+      tags: [Catalogo]
+      summary: Agrega una categoria (solo empleados)
+      operationId: agregarCategoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaClasificacion"
+            example:
+              nombre: Polos
+      responses:
+        "200":
+          description: Categoria agregada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeConId"
+              example:
+                message: Categoría agregada
+                id: 4
+        "400":
+          $ref: "#/components/responses/FaltaNombre"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /categorias/{id}:
+    delete:
+      tags: [Catalogo]
+      summary: Elimina una categoria (solo empleados)
+      operationId: eliminarCategoria
+      parameters:
+        - $ref: "#/components/parameters/IdClasificacion"
+      responses:
+        "200":
+          description: Categoria eliminada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: Categoría eliminada
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          description: La categoria no existe
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Categoría no encontrada
+
+  /marcas:
+    get:
+      tags: [Catalogo]
+      summary: Lista las marcas
+      operationId: listarMarcas
+      security: []
+      responses:
+        "200":
+          description: Marcas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Clasificacion"
+              example:
+                - id_marca: 1
+                  nombre: Adidas
+                  pais: Alemania
+    post:
+      tags: [Catalogo]
+      summary: Agrega una marca (solo empleados)
+      operationId: agregarMarca
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaClasificacion"
+            example:
+              nombre: Puma
+              pais: Alemania
+      responses:
+        "200":
+          description: Marca agregada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeConId"
+              example:
+                message: Marca agregada
+                id: 3
+        "400":
+          $ref: "#/components/responses/FaltaNombreOPais"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /marcas/{id}:
+    delete:
+      tags: [Catalogo]
+      summary: Elimina una marca (solo empleados)
+      operationId: eliminarMarca
+      parameters:
+        - $ref: "#/components/parameters/IdClasificacion"
+      responses:
+        "200":
+          description: Marca eliminada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: Marca eliminada
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          description: La marca no existe
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Marca no encontrada
+
+  /equipos:
+    get:
+      tags: [Catalogo]
+      summary: Lista los equipos
+      operationId: listarEquipos
+      security: []
+      responses:
+        "200":
+          description: Equipos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Clasificacion"
+              example:
+                - id_equipo: 1
+                  nombre: Alianza Lima
+                  pais: Perú
+    post:
+      tags: [Catalogo]
+      summary: Agrega un equipo (solo empleados)
+      operationId: agregarEquipo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaClasificacion"
+            example:
+              nombre: Universitario
+              pais: Perú
+      responses:
+        "200":
+          description: Equipo agregado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeConId"
+              example:
+                message: Equipo agregado
+                id: 3
+        "400":
+          $ref: "#/components/responses/FaltaNombreOPais"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /equipos/{id}:
+    delete:
+      tags: [Catalogo]
+      summary: Elimina un equipo (solo empleados)
+      operationId: eliminarEquipo
+      parameters:
+        - $ref: "#/components/parameters/IdClasificacion"
+      responses:
+        "200":
+          description: Equipo eliminado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: Equipo eliminado
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          description: El equipo no existe
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Equipo no encontrado
+
+  /competencias:
+    get:
+      tags: [Catalogo]
+      summary: Lista las competencias
+      operationId: listarCompetencias
+      security: []
+      responses:
+        "200":
+          description: Competencias
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Clasificacion"
+              example:
+                - id_competencia: 1
+                  nombre: Liga 1
+                - id_competencia: 2
+                  nombre: Champions League
+    post:
+      tags: [Catalogo]
+      summary: Agrega una competencia (solo empleados)
+      operationId: agregarCompetencia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaClasificacion"
+            example:
+              nombre: Copa America
+      responses:
+        "200":
+          description: Competencia agregada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeConId"
+              example:
+                message: Competencia agregada
+                id: 4
+        "400":
+          $ref: "#/components/responses/FaltaNombre"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /competencias/{id}:
+    delete:
+      tags: [Catalogo]
+      summary: Elimina una competencia (solo empleados)
+      operationId: eliminarCompetencia
+      parameters:
+        - $ref: "#/components/parameters/IdClasificacion"
+      responses:
+        "200":
+          description: Competencia eliminada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: Competencia eliminada
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          description: La competencia no existe
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Competencia no encontrada
+
+  /carrito:
+    get:
+      tags: [Carrito]
+      summary: Carrito activo del cliente autenticado
+      operationId: obtenerCarrito
+      responses:
+        "200":
+          description: Carrito con sus productos, o aviso si aun no tiene carrito
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Carrito"
+                  - $ref: "#/components/schemas/MensajeCarrito"
+              examples:
+                conProductos:
+                  summary: Carrito con productos
+                  value:
+                    id_carrito: 1
+                    productos:
+                      - id_producto: 1
+                        cantidad: 2
+                        nombre: Camiseta Alianza Lima 2026
+                        precio: 199.9
+                sinCarrito:
+                  summary: El cliente aun no tiene carrito
+                  value:
+                    mensaje: No hay carrito creado
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+
+  /carrito/agregar:
+    post:
+      tags: [Carrito]
+      summary: Agrega un producto al carrito o suma la cantidad si ya estaba
+      operationId: agregarAlCarrito
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CantidadProducto"
+            example:
+              id_producto: 1
+              cantidad: 2
+      responses:
+        "200":
+          description: Producto agregado o cantidad actualizada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                  id_carrito:
+                    type: integer
+                  id_producto:
+                    type: integer
+                  cantidad:
+                    type: integer
+                  nuevaCantidad:
+                    type: integer
+              examples:
+                nuevo:
+                  summary: Producto nuevo en el carrito
+                  value:
+                    mensaje: Producto agregado al carrito
+                    id_carrito: 1
+                    id_producto: 1
+                    cantidad: 2
+                existente:
+                  summary: El producto ya estaba en el carrito
+                  value:
+                    mensaje: Cantidad actualizada
+                    id_carrito: 1
+                    nuevaCantidad: 3
+        "400":
+          $ref: "#/components/responses/FaltanDatosTexto"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+
+  /carrito/actualizar:
+    put:
+      tags: [Carrito]
+      summary: Cambia la cantidad de un producto; con cantidad 0 lo quita
+      operationId: actualizarCarrito
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CantidadProducto"
+            example:
+              id_producto: 1
+              cantidad: 2
+      responses:
+        "200":
+          description: Cantidad actualizada o producto eliminado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                  id_carrito:
+                    type: integer
+                  id_producto:
+                    type: integer
+                  cantidad:
+                    type: integer
+              example:
+                mensaje: Cantidad actualizada
+                id_carrito: 1
+                id_producto: 1
+                cantidad: 2
+        "400":
+          $ref: "#/components/responses/FaltanDatosTexto"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+        "404":
+          description: No hay carrito activo o el producto no esta en el carrito
+          content:
+            text/html:
+              schema:
+                type: string
+              example: El cliente no tiene carrito activo
+
+  /carrito/eliminar-item:
+    delete:
+      tags: [Carrito]
+      summary: Quita un producto del carrito
+      operationId: eliminarDelCarrito
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_producto]
+              properties:
+                id_producto:
+                  type: integer
+            example:
+              id_producto: 1
+      responses:
+        "200":
+          description: Producto quitado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                  id_carrito:
+                    type: integer
+                  id_producto:
+                    type: integer
+              example:
+                mensaje: Producto eliminado del carrito
+                id_carrito: 1
+                id_producto: 1
+        "400":
+          $ref: "#/components/responses/FaltanDatosTexto"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+        "404":
+          description: El cliente no tiene carrito activo
+          content:
+            text/html:
+              schema:
+                type: string
+              example: No hay carrito activo
+
+  /carrito/vaciar:
+    delete:
+      tags: [Carrito]
+      summary: Vacia el carrito activo
+      operationId: vaciarCarrito
+      responses:
+        "200":
+          description: Carrito vaciado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                  id_carrito:
+                    type: integer
+              example:
+                mensaje: Carrito vaciado correctamente
+                id_carrito: 1
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+        "404":
+          description: El cliente no tiene carrito activo
+          content:
+            text/html:
+              schema:
+                type: string
+              example: El cliente no tiene carrito activo
+
+  /carrito/total:
+    get:
+      tags: [Carrito]
+      summary: Total del carrito activo
+      operationId: totalCarrito
+      responses:
+        "200":
+          description: Total en soles; es null si no hay carrito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: number
+                    nullable: true
+              example:
+                total: 399.8
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+
+  /pedido/crear:
+    post:
+      tags: [Pedidos]
+      summary: Crea un pedido con el carrito del cliente y abre un carrito nuevo
+      operationId: crearPedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_carrito, id_direccion]
+              properties:
+                id_carrito:
+                  type: integer
+                id_direccion:
+                  type: integer
+                fecha_pedido:
+                  type: string
+                  format: date
+                  description: Opcional; por defecto la fecha de hoy
+            example:
+              id_carrito: 1
+              id_direccion: 1
+      responses:
+        "200":
+          description: Pedido creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  id_pedido:
+                    type: integer
+                  nuevo_carrito:
+                    type: integer
+              example:
+                ok: true
+                id_pedido: 1
+                nuevo_carrito: 2
+        "400":
+          description: Faltan datos del pedido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Faltan datos del pedido
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          description: El carrito pertenece a otro cliente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No puedes usar el carrito de otro cliente
+
+  /pedido/eliminar/{id_pedido}:
+    delete:
+      tags: [Pedidos]
+      summary: Anula un pedido propio y devuelve lo pagado al saldo
+      operationId: anularPedido
+      parameters:
+        - $ref: "#/components/parameters/IdPedido"
+      responses:
+        "200":
+          description: Pedido anulado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  mensaje:
+                    type: string
+                  devuelto_al_saldo:
+                    type: number
+              example:
+                ok: true
+                mensaje: Pedido eliminado correctamente
+                devuelto_al_saldo: 100
+        "400":
+          $ref: "#/components/responses/IdInvalidoJson"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          description: El pedido pertenece a otro cliente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No puedes anular un pedido de otro cliente
+        "404":
+          $ref: "#/components/responses/PedidoNoEncontrado"
+
+  /deuda:
+    get:
+      tags: [Pedidos]
+      summary: Monto a pagar por un carrito propio
+      operationId: deudaDeCarrito
+      parameters:
+        - name: id_carrito
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        "200":
+          description: Deuda del carrito
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deuda"
+              example:
+                deuda: 399.8
+        "400":
+          description: Falta id_carrito
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Falta id_carrito
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          description: El carrito pertenece a otro cliente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No puedes usar el carrito de otro cliente
+
+  /deudas/{id_cliente}:
+    get:
+      tags: [Pedidos]
+      summary: Pedidos pendientes de pago del cliente autenticado
+      description: El id de la URL se ignora; siempre se usa el cliente del token.
+      operationId: listarDeudas
+      parameters:
+        - $ref: "#/components/parameters/IdClienteRuta"
+      responses:
+        "200":
+          description: Pedidos con deuda
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pedido"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+
+  /compras/{id_cliente}:
+    get:
+      tags: [Pedidos]
+      summary: Pedidos pagados del cliente autenticado
+      description: El id de la URL se ignora; siempre se usa el cliente del token.
+      operationId: listarCompras
+      parameters:
+        - $ref: "#/components/parameters/IdClienteRuta"
+      responses:
+        "200":
+          description: Pedidos pagados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pedido"
+              example:
+                - id_pedido: 1
+                  id_carrito: 1
+                  id_direccion: 1
+                  fecha_pedido: "2026-12-09"
+                  id_estado: 5
+                  total: 399.8
+                  pagado: 399.8
+                  deuda: 0
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+
+  /pagos/registrar:
+    post:
+      tags: [Pedidos]
+      summary: Registra un pago de un pedido propio
+      operationId: registrarPago
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_pedido, metodo_pago, monto]
+              properties:
+                id_pedido:
+                  type: integer
+                metodo_pago:
+                  type: string
+                monto:
+                  type: number
+                  minimum: 0
+                  exclusiveMinimum: true
+            example:
+              id_pedido: 1
+              metodo_pago: Tarjeta
+              monto: 100
+      responses:
+        "200":
+          description: Pago registrado; el pedido pasa a pagado cuando la deuda llega a 0
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  deudaRestante:
+                    type: number
+              example:
+                ok: true
+                deudaRestante: 299.8
+        "400":
+          description: Faltan datos o el monto supera la deuda
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No puedes pagar más de la deuda
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/PedidoAjenoJson"
+        "404":
+          $ref: "#/components/responses/PedidoNoEncontrado"
+
+  /pagos/deuda/{id_pedido}:
+    get:
+      tags: [Pedidos]
+      summary: Deuda pendiente de un pedido propio
+      operationId: deudaDePedido
+      parameters:
+        - $ref: "#/components/parameters/IdPedido"
+      responses:
+        "200":
+          description: Deuda del pedido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deuda"
+              example:
+                deuda: 299.8
+        "400":
+          $ref: "#/components/responses/IdInvalidoJson"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/PedidoAjenoJson"
+        "404":
+          $ref: "#/components/responses/PedidoNoEncontrado"
+
+  /pagos/{id_pedido}:
+    get:
+      tags: [Pedidos]
+      summary: Pagos registrados de un pedido propio
+      operationId: listarPagos
+      parameters:
+        - $ref: "#/components/parameters/IdPedido"
+      responses:
+        "200":
+          description: Pagos del pedido
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pago"
+        "400":
+          $ref: "#/components/responses/IdInvalidoJson"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/PedidoAjenoJson"
+        "404":
+          $ref: "#/components/responses/PedidoNoEncontrado"
+
+  /boleta/{id_pedido}:
+    get:
+      tags: [Pedidos]
+      summary: Descarga la boleta en PDF de un pedido propio
+      description: El PDF contiene los datos del objeto Boleta (productos, pagos y total).
+      operationId: descargarBoleta
+      parameters:
+        - $ref: "#/components/parameters/IdPedido"
+      responses:
+        "200":
+          description: Boleta en PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Id de pedido invalido
+          content:
+            text/html:
+              schema:
+                type: string
+              example: El identificador de pedido no es válido
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          description: El pedido pertenece a otro cliente
+          content:
+            text/html:
+              schema:
+                type: string
+              example: No puedes acceder a un pedido de otro cliente
+        "404":
+          description: El pedido no existe
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Pedido no encontrado
+
+  /paises:
+    get:
+      tags: [Ubicaciones]
+      summary: Lista los paises
+      operationId: listarPaises
+      security: []
+      responses:
+        "200":
+          description: Paises
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pais"
+    post:
+      tags: [Ubicaciones]
+      summary: Agrega un pais (solo empleados)
+      operationId: agregarPais
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre:
+                  type: string
+            example:
+              nombre: Chile
+      responses:
+        "200":
+          description: Pais agregado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  id_pais:
+                    type: integer
+              example:
+                message: País insertado correctamente
+                id_pais: 2
+        "400":
+          description: Falta el nombre
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: El nombre del país es obligatorio
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /paises/{id}:
+    put:
+      tags: [Ubicaciones]
+      summary: Cambia el nombre de un pais (solo empleados)
+      operationId: actualizarPais
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id del pais
+          schema:
+            type: integer
+          example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre:
+                  type: string
+            example:
+              nombre: Chile
+      responses:
+        "200":
+          description: Pais actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: País actualizado correctamente
+        "400":
+          description: Datos invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: El nombre del país es obligatorio
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          description: El pais no existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: País no encontrado
+
+  /ciudades:
+    get:
+      tags: [Ubicaciones]
+      summary: Lista las ciudades de un pais
+      operationId: listarCiudades
+      security: []
+      parameters:
+        - name: id_pais
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        "200":
+          description: Ciudades del pais
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ciudad"
+        "400":
+          description: Falta el id_pais
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Falta el id_pais
+    post:
+      tags: [Ubicaciones]
+      summary: Agrega una ciudad (solo empleados)
+      operationId: agregarCiudad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaCiudad"
+            example:
+              nombre: Santiago
+              id_pais: 2
+      responses:
+        "200":
+          description: Ciudad agregada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  id_ciudad:
+                    type: integer
+              example:
+                message: Ciudad insertada correctamente
+                id_ciudad: 2
+        "400":
+          $ref: "#/components/responses/CiudadInvalida"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /ciudades/{id}:
+    put:
+      tags: [Ubicaciones]
+      summary: Actualiza una ciudad (solo empleados)
+      operationId: actualizarCiudad
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id de la ciudad
+          schema:
+            type: integer
+          example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaCiudad"
+            example:
+              nombre: Santiago
+              id_pais: 2
+      responses:
+        "200":
+          description: Ciudad actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: Ciudad actualizada correctamente
+        "400":
+          $ref: "#/components/responses/CiudadInvalida"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          description: La ciudad no existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Ciudad no encontrada
+
+  /direccion:
+    get:
+      tags: [Ubicaciones]
+      summary: Direcciones del cliente autenticado
+      operationId: listarDirecciones
+      responses:
+        "200":
+          description: Direcciones de entrega
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Direccion"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+
+  /direccionAgregar:
+    post:
+      tags: [Ubicaciones]
+      summary: Agrega una direccion al cliente autenticado
+      operationId: agregarDireccion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaDireccion"
+      responses:
+        "200":
+          description: Direccion registrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                  id_direccion:
+                    type: integer
+              example:
+                mensaje: Dirección registrada correctamente
+                id_direccion: 1
+        "400":
+          description: Faltan datos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Faltan datos para agregar dirección
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+
+  /resenas:
+    post:
+      tags: [Resenas]
+      summary: Publica una resena del cliente autenticado
+      operationId: crearResena
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaResena"
+            example:
+              id_producto: 1
+              puntuacion: 5
+              calificacion: Excelente calidad
+      responses:
+        "200":
+          description: Resena creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                  id_resena:
+                    type: integer
+              example:
+                mensaje: Reseña creada
+                id_resena: 1
+        "400":
+          $ref: "#/components/responses/PuntuacionInvalida"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloClientes"
+
+  /resenas/{id}:
+    get:
+      tags: [Resenas]
+      summary: Resenas de un producto
+      description: En esta operacion el id es el del producto (id_producto en el codigo).
+      operationId: listarResenas
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id del producto
+          schema:
+            type: integer
+          example: 1
+      responses:
+        "200":
+          description: Resenas del producto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Resena"
+        "400":
+          description: Id de producto invalido
+          content:
+            text/html:
+              schema:
+                type: string
+              example: El identificador de producto no es válido
+    put:
+      tags: [Resenas]
+      summary: Edita una resena propia
+      description: En esta operacion el id es el de la resena (id_resena en el codigo).
+      operationId: editarResena
+      parameters:
+        - $ref: "#/components/parameters/IdResena"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [puntuacion]
+              properties:
+                puntuacion:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                calificacion:
+                  type: string
+            example:
+              puntuacion: 4
+              calificacion: Muy buena
+      responses:
+        "200":
+          description: Resena actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeCliente"
+              example:
+                mensaje: Reseña actualizada
+        "400":
+          $ref: "#/components/responses/PuntuacionInvalida"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          description: Solo para clientes, o la resena es de otro cliente
+          content:
+            text/html:
+              schema:
+                type: string
+              example: No puedes editar una reseña que no es tuya
+        "404":
+          $ref: "#/components/responses/ResenaNoEncontrada"
+    delete:
+      tags: [Resenas]
+      summary: Elimina una resena propia
+      description: En esta operacion el id es el de la resena (id_resena en el codigo).
+      operationId: eliminarResena
+      parameters:
+        - $ref: "#/components/parameters/IdResena"
+      responses:
+        "200":
+          description: Resena eliminada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeCliente"
+              example:
+                mensaje: Reseña eliminada
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          description: Solo para clientes, o la resena es de otro cliente
+          content:
+            text/html:
+              schema:
+                type: string
+              example: No puedes eliminar una reseña que no es tuya
+        "404":
+          $ref: "#/components/responses/ResenaNoEncontrada"
+
+  /crear_encuesta:
+    post:
+      tags: [Encuestas]
+      summary: Crea una encuesta con al menos 2 opciones (solo empleados)
+      operationId: crearEncuesta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaEncuesta"
+      responses:
+        "200":
+          description: Encuesta creada
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Encuesta creada correctamente
+        "400":
+          description: Faltan datos, fechas invalidas o menos de 2 opciones
+          content:
+            text/html:
+              schema:
+                type: string
+              example: La encuesta debe tener al menos 2 opciones
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /eliminar_encuesta/{id}:
+    delete:
+      tags: [Encuestas]
+      summary: Elimina una encuesta (solo empleados)
+      operationId: eliminarEncuesta
+      parameters:
+        - $ref: "#/components/parameters/IdEncuesta"
+      responses:
+        "200":
+          description: Encuesta eliminada
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Encuesta eliminada
+        "400":
+          $ref: "#/components/responses/IdEncuestaInvalido"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          $ref: "#/components/responses/EncuestaNoEncontrada"
+
+  /cerrar_encuesta/{id}:
+    put:
+      tags: [Encuestas]
+      summary: Cierra una encuesta (solo empleados)
+      operationId: cerrarEncuesta
+      parameters:
+        - $ref: "#/components/parameters/IdEncuesta"
+      responses:
+        "200":
+          description: Encuesta cerrada
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Encuesta cerrada
+        "400":
+          $ref: "#/components/responses/IdEncuestaInvalido"
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+        "404":
+          $ref: "#/components/responses/EncuestaNoEncontrada"
+
+  /encuestas-activas:
+    get:
+      tags: [Encuestas]
+      summary: Encuestas activas
+      operationId: listarEncuestasActivas
+      security: []
+      responses:
+        "200":
+          description: Encuestas abiertas para votar
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Encuesta"
+              example:
+                - id_encuesta: 1
+                  fecha_inicio: "2026-12-01"
+                  fecha_fin: "2026-12-31"
+                  descripcion: Mejor equipo
+
+  /encuestas:
+    get:
+      tags: [Encuestas]
+      summary: Encuestas creadas por un empleado (solo empleados)
+      operationId: listarEncuestasDeEmpleado
+      parameters:
+        - name: id_empleado
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        "200":
+          description: Encuestas del empleado con su estado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Encuesta"
+        "400":
+          description: Falta el id_empleado
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Falta el id_empleado
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "403":
+          $ref: "#/components/responses/SoloEmpleados"
+
+  /votar:
+    post:
+      tags: [Encuestas]
+      summary: Registra el voto de un cliente en una opcion
+      operationId: votar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idCliente, idEncuesta, idDetalle]
+              properties:
+                idCliente:
+                  type: integer
+                idEncuesta:
+                  type: integer
+                idDetalle:
+                  type: integer
+                  description: Id de la opcion elegida
+            example:
+              idCliente: 1
+              idEncuesta: 1
+              idDetalle: 1
+      responses:
+        "200":
+          description: Voto registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  msg:
+                    type: string
+              example:
+                msg: Voto registrado
+        "400":
+          description: Faltan datos, la encuesta esta cerrada o el cliente ya voto
+          content:
+            text/html:
+              schema:
+                type: string
+              example: Ya votaste en esta encuesta
+        "401":
+          $ref: "#/components/responses/SinToken"
+        "404":
+          $ref: "#/components/responses/EncuestaNoEncontrada"
+
+  /ya-voto/{idCliente}/{idEncuesta}:
+    get:
+      tags: [Encuestas]
+      summary: Indica si un cliente ya voto en una encuesta
+      operationId: yaVoto
+      parameters:
+        - name: idCliente
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 1
+        - name: idEncuesta
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        "200":
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  yaVoto:
+                    type: boolean
+              example:
+                yaVoto: false
+        "400":
+          description: Ids invalidos
+          content:
+            text/html:
+              schema:
+                type: string
+              example: El identificador de cliente no es válido
+        "401":
+          $ref: "#/components/responses/SinToken"
+
+  /detalles-encuesta/{id}:
+    get:
+      tags: [Encuestas]
+      summary: Opciones de una encuesta con sus votos
+      operationId: detallesEncuesta
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/IdEncuesta"
+      responses:
+        "200":
+          description: Opciones de la encuesta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpcionEncuesta"
+        "400":
+          $ref: "#/components/responses/IdEncuestaInvalido"
+
+  /encuesta_ganadora/{id_encuesta}:
+    get:
+      tags: [Encuestas]
+      summary: Opcion con mas votos de una encuesta
+      operationId: encuestaGanadora
+      security: []
+      parameters:
+        - name: id_encuesta
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        "200":
+          description: Opcion ganadora
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  opcion:
+                    type: string
+                  votos:
+                    type: integer
+              example:
+                opcion: Alianza Lima
+                votos: 1
+        "400":
+          $ref: "#/components/responses/IdEncuestaInvalido"
+        "404":
+          $ref: "#/components/responses/EncuestaNoEncontrada"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token que devuelve POST /login/user o POST /login/employee.
+
+  parameters:
+    IdProducto:
+      name: id
+      in: path
+      required: true
+      description: Id del producto
+      schema:
+        type: integer
+      example: 1
+    IdClasificacion:
+      name: id
+      in: path
+      required: true
+      description: Id de la clasificacion
+      schema:
+        type: integer
+      example: 4
+    IdPedido:
+      name: id_pedido
+      in: path
+      required: true
+      schema:
+        type: integer
+      example: 1
+    IdClienteRuta:
+      name: id_cliente
+      in: path
+      required: true
+      description: Se mantiene por compatibilidad con el frontend; no se usa
+      schema:
+        type: integer
+      example: 1
+    IdResena:
+      name: id
+      in: path
+      required: true
+      description: Id de la resena
+      schema:
+        type: integer
+      example: 1
+    IdEncuesta:
+      name: id
+      in: path
+      required: true
+      description: Id de la encuesta
+      schema:
+        type: integer
+      example: 1
+
+  responses:
+    SinToken:
+      description: Falta el token o no es valido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            sinToken:
+              summary: Sin token
+              value:
+                error: Token requerido
+            tokenInvalido:
+              summary: Token invalido o expirado
+              value:
+                error: Token inválido o expirado
+    SoloEmpleados:
+      description: El token es de un cliente y la ruta es solo para empleados
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Acceso solo para empleados
+    SoloClientes:
+      description: El token es de un empleado y la ruta es solo para clientes
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Esta acción es solo para clientes
+    DemasiadosIntentos:
+      description: Se supero el limite de intentos de inicio de sesion por minuto
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Demasiados intentos de inicio de sesión. Intenta de nuevo en un minuto
+    ProductoNoEncontrado:
+      description: El producto no existe
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Producto no encontrado
+    FaltaNombre:
+      description: Falta el nombre
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Falta el nombre.
+    FaltaNombreOPais:
+      description: Falta el nombre o el pais
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Falta nombre o país.
+    FaltanDatosTexto:
+      description: Faltan datos o la cantidad no es valida
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Faltan datos
+    IdInvalidoJson:
+      description: El id no es valido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: El identificador de pedido no es válido
+    PedidoAjenoJson:
+      description: El pedido pertenece a otro cliente
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: No puedes acceder a un pedido de otro cliente
+    PedidoNoEncontrado:
+      description: El pedido no existe
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Pedido no encontrado
+    CiudadInvalida:
+      description: Faltan el nombre o el id_pais
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Nombre e id_pais son obligatorios
+    PuntuacionInvalida:
+      description: Datos de la resena invalidos
+      content:
+        text/html:
+          schema:
+            type: string
+          example: La puntuación debe ser un número entero entre 1 y 5
+    ResenaNoEncontrada:
+      description: La resena no existe
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Reseña no encontrada
+    IdEncuestaInvalido:
+      description: El id de la encuesta no es valido
+      content:
+        text/html:
+          schema:
+            type: string
+          example: El identificador de encuesta no es válido
+    EncuestaNoEncontrada:
+      description: La encuesta no existe
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Encuesta no encontrada
+
+  schemas:
+    Error:
+      type: object
+      description: Error en formato JSON. Algunas rutas responden el mensaje como texto plano.
+      properties:
+        error:
+          type: string
+      example:
+        error: Token requerido
+    ErrorMensaje:
+      type: object
+      properties:
+        message:
+          type: string
+    Mensaje:
+      type: object
+      properties:
+        message:
+          type: string
+    MensajeCliente:
+      type: object
+      properties:
+        mensaje:
+          type: string
+    MensajeConId:
+      type: object
+      properties:
+        message:
+          type: string
+        id:
+          type: integer
+    Credenciales:
+      type: object
+      required: [correo, password]
+      properties:
+        correo:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    RegistroCliente:
+      type: object
+      required: [nombre, apellido_paterno, telefono, correo_electronico, dni, contrasena]
+      properties:
+        nombre:
+          type: string
+        apellido_paterno:
+          type: string
+        telefono:
+          type: string
+          pattern: "^\\d{9}$"
+        correo_electronico:
+          type: string
+          format: email
+        dni:
+          type: string
+          pattern: "^\\d{8}$"
+        contrasena:
+          type: string
+          format: password
+          description: Entre 8 y 12 caracteres y al menos una mayuscula
+      example:
+        nombre: Ana
+        apellido_paterno: Rojas
+        telefono: "987654321"
+        correo_electronico: ana@correo.com
+        dni: "87654321"
+        contrasena: Segura123
+    SesionCliente:
+      type: object
+      properties:
+        message:
+          type: string
+        usuario:
+          type: object
+          properties:
+            id:
+              type: integer
+            nombre:
+              type: string
+            correo:
+              type: string
+            rol:
+              type: string
+              enum: [cliente]
+        token:
+          type: string
+      example:
+        message: Login exitoso
+        usuario:
+          id: 1
+          nombre: Cliente
+          correo: cliente@gmail.com
+          rol: cliente
+        token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    SesionEmpleado:
+      type: object
+      properties:
+        message:
+          type: string
+        empleado:
+          type: object
+          properties:
+            id:
+              type: integer
+            nombre:
+              type: string
+            correo:
+              type: string
+            cargo:
+              type: string
+            rol:
+              type: string
+              enum: [empleado]
+        token:
+          type: string
+      example:
+        message: Login de empleado exitoso
+        empleado:
+          id: 1
+          nombre: Admin
+          correo: admin@bichomania.com
+          cargo: Administrador
+          rol: empleado
+        token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    Perfil:
+      type: object
+      description: Datos publicos de la entidad Cliente.
+      properties:
+        nombre:
+          type: string
+        apellido_paterno:
+          type: string
+        apellido_materno:
+          type: string
+          nullable: true
+        telefono:
+          type: string
+        correo_electronico:
+          type: string
+        dni:
+          type: string
+        saldo:
+          type: number
+          description: Saldo a favor por pedidos anulados
+      example:
+        nombre: Cliente
+        apellido_paterno: Demo
+        apellido_materno: null
+        telefono: "999999999"
+        correo_electronico: cliente@gmail.com
+        dni: "12345678"
+        saldo: 0
+    Cliente:
+      description: Entidad Cliente del contexto de identidad.
+      allOf:
+        - type: object
+          properties:
+            id_cliente:
+              type: integer
+        - $ref: "#/components/schemas/Perfil"
+      example:
+        id_cliente: 1
+        nombre: Cliente
+        apellido_paterno: Demo
+        apellido_materno: null
+        telefono: "999999999"
+        correo_electronico: cliente@gmail.com
+        dni: "12345678"
+        saldo: 0
+    Producto:
+      type: object
+      description: Entidad Producto del catalogo con los nombres de sus clasificaciones.
+      properties:
+        id_producto:
+          type: integer
+        nombre_producto:
+          type: string
+        precio:
+          type: number
+        caracteristica:
+          type: string
+          nullable: true
+        imagen:
+          type: string
+          nullable: true
+          description: Ruta publica de la imagen en /uploads
+        id_categoria:
+          type: integer
+        id_competencia:
+          type: integer
+        id_marca:
+          type: integer
+        id_equipo:
+          type: integer
+        categoria:
+          type: string
+        competencia:
+          type: string
+        marca:
+          type: string
+        equipo:
+          type: string
+      example:
+        id_producto: 1
+        nombre_producto: Camiseta Alianza Lima 2026
+        precio: 199.9
+        caracteristica: Talla M
+        imagen: null
+        id_categoria: 1
+        id_competencia: 1
+        id_marca: 2
+        id_equipo: 1
+        categoria: Camisetas
+        competencia: Liga 1
+        marca: Nike
+        equipo: Alianza Lima
+    FormularioProducto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          maxLength: 100
+        caracteristica:
+          type: string
+        precio:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 99999.99
+        id_categoria:
+          type: integer
+        id_competencia:
+          type: integer
+        id_marca:
+          type: integer
+        id_equipo:
+          type: integer
+        imagen:
+          type: string
+          format: binary
+          description: Imagen de hasta 5 MB
+    Clasificacion:
+      type: object
+      description: >-
+        Valor objeto Clasificacion. El campo id cambia segun el tipo (id_categoria, id_marca,
+        id_equipo o id_competencia). Marcas y equipos tienen pais.
+      properties:
+        id_categoria:
+          type: integer
+        id_marca:
+          type: integer
+        id_equipo:
+          type: integer
+        id_competencia:
+          type: integer
+        nombre:
+          type: string
+        pais:
+          type: string
+    NuevaClasificacion:
+      type: object
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+        pais:
+          type: string
+          description: Obligatorio para marcas y equipos
+    Carrito:
+      type: object
+      description: Agregado Carrito; contiene los ItemCarrito del cliente.
+      properties:
+        id_carrito:
+          type: integer
+        productos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemCarrito"
+    MensajeCarrito:
+      type: object
+      properties:
+        mensaje:
+          type: string
+    ItemCarrito:
+      type: object
+      description: Producto dentro del carrito con su cantidad.
+      properties:
+        id_producto:
+          type: integer
+        cantidad:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+        precio:
+          type: number
+      example:
+        id_producto: 1
+        cantidad: 2
+        nombre: Camiseta Alianza Lima 2026
+        precio: 199.9
+    CantidadProducto:
+      type: object
+      required: [id_producto, cantidad]
+      properties:
+        id_producto:
+          type: integer
+        cantidad:
+          type: integer
+          minimum: 0
+    Pedido:
+      type: object
+      description: Agregado Pedido; id_estado 4 es pendiente de pago y 5 es pagado.
+      properties:
+        id_pedido:
+          type: integer
+        id_carrito:
+          type: integer
+        id_direccion:
+          type: integer
+        fecha_pedido:
+          type: string
+          format: date
+        id_estado:
+          type: integer
+          enum: [4, 5]
+        total:
+          type: number
+        pagado:
+          type: number
+        deuda:
+          type: number
+      example:
+        id_pedido: 1
+        id_carrito: 1
+        id_direccion: 1
+        fecha_pedido: "2026-12-09"
+        id_estado: 4
+        total: 399.8
+        pagado: 100
+        deuda: 299.8
+    Deuda:
+      type: object
+      properties:
+        deuda:
+          type: number
+    Pago:
+      type: object
+      description: Valor objeto Pago de un pedido.
+      properties:
+        id_pago:
+          type: integer
+        metodo_pago:
+          type: string
+        monto:
+          type: number
+        fecha_pago:
+          type: string
+          format: date
+      example:
+        id_pago: 1
+        metodo_pago: Tarjeta
+        monto: 100
+        fecha_pago: "2026-12-09"
+    Boleta:
+      type: object
+      description: Datos que contiene el PDF de GET /boleta/{id_pedido}.
+      properties:
+        idPedido:
+          type: integer
+        fechaPedido:
+          type: string
+          format: date
+        fechaEmision:
+          type: string
+          format: date-time
+        productos:
+          type: array
+          items:
+            type: object
+            properties:
+              nombre:
+                type: string
+              caracteristica:
+                type: string
+              precio:
+                type: number
+              cantidad:
+                type: integer
+              categoria:
+                type: string
+              competencia:
+                type: string
+              equipo:
+                type: string
+              paisEquipo:
+                type: string
+        pagos:
+          type: array
+          items:
+            type: object
+            properties:
+              metodo:
+                type: string
+              fecha:
+                type: string
+                format: date
+              monto:
+                type: number
+        total:
+          type: number
+    Pais:
+      type: object
+      properties:
+        id_pais:
+          type: integer
+        nombre:
+          type: string
+      example:
+        id_pais: 1
+        nombre: Perú
+    Ciudad:
+      type: object
+      properties:
+        id_ciudad:
+          type: integer
+        nombre:
+          type: string
+      example:
+        id_ciudad: 1
+        nombre: Lima
+    NuevaCiudad:
+      type: object
+      required: [nombre, id_pais]
+      properties:
+        nombre:
+          type: string
+        id_pais:
+          type: integer
+    Direccion:
+      type: object
+      description: Entidad Direccion del cliente con su ciudad y pais.
+      properties:
+        id_direccion:
+          type: integer
+        calle:
+          type: string
+        distrito:
+          type: string
+        referencia:
+          type: string
+        codigo_postal:
+          type: string
+        ciudad:
+          type: string
+        nombre:
+          type: string
+          description: Nombre del pais
+      example:
+        id_direccion: 1
+        calle: Av. Larco 123
+        distrito: Miraflores
+        referencia: Frente al parque
+        codigo_postal: "15074"
+        ciudad: Lima
+        nombre: Perú
+    NuevaDireccion:
+      type: object
+      required: [distrito, calle, referencia, codigo_postal, id_ciudad]
+      properties:
+        distrito:
+          type: string
+        calle:
+          type: string
+        referencia:
+          type: string
+        codigo_postal:
+          type: string
+        id_ciudad:
+          type: integer
+      example:
+        distrito: Miraflores
+        calle: Av. Larco 123
+        referencia: Frente al parque
+        codigo_postal: "15074"
+        id_ciudad: 1
+    Resena:
+      type: object
+      description: Entidad Resena de un cliente sobre un producto.
+      properties:
+        id_resena:
+          type: integer
+        calificacion:
+          type: string
+          nullable: true
+        fecha:
+          type: string
+          format: date
+        puntuacion:
+          type: integer
+          minimum: 1
+          maximum: 5
+        id_cliente:
+          type: integer
+        id_producto:
+          type: integer
+        cliente_nombre:
+          type: string
+      example:
+        id_resena: 1
+        calificacion: Excelente calidad
+        fecha: "2026-12-09"
+        puntuacion: 5
+        id_cliente: 1
+        id_producto: 1
+        cliente_nombre: Cliente
+    NuevaResena:
+      type: object
+      required: [id_producto, puntuacion]
+      properties:
+        id_producto:
+          type: integer
+        puntuacion:
+          type: integer
+          minimum: 1
+          maximum: 5
+        calificacion:
+          type: string
+    Encuesta:
+      type: object
+      description: Agregado Encuesta; estado solo aparece en el listado del empleado.
+      properties:
+        id_encuesta:
+          type: integer
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        descripcion:
+          type: string
+        estado:
+          type: string
+          enum: [Activa, Cerrada]
+      example:
+        id_encuesta: 1
+        fecha_inicio: "2026-12-01"
+        fecha_fin: "2026-12-31"
+        descripcion: Mejor equipo
+        estado: Activa
+    OpcionEncuesta:
+      type: object
+      description: Opcion de una encuesta; tiene equipo, liga o categoria.
+      properties:
+        id_detalle:
+          type: integer
+        id_encuesta:
+          type: integer
+        opcion_equipo:
+          type: string
+          nullable: true
+        opcion_liga:
+          type: string
+          nullable: true
+        categoria:
+          type: string
+          nullable: true
+        votos:
+          type: integer
+      example:
+        id_detalle: 1
+        id_encuesta: 1
+        opcion_equipo: Alianza Lima
+        opcion_liga: null
+        categoria: null
+        votos: 0
+    NuevaEncuesta:
+      type: object
+      required: [fecha_inicio, fecha_fin, descripcion, id_empleado, opciones]
+      properties:
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        descripcion:
+          type: string
+        id_empleado:
+          type: integer
+        opciones:
+          type: array
+          minItems: 2
+          items:
+            type: object
+            properties:
+              opcion_equipo:
+                type: string
+              opcion_liga:
+                type: string
+              categoria:
+                type: string
+      example:
+        fecha_inicio: "2026-12-01"
+        fecha_fin: "2026-12-31"
+        descripcion: Mejor equipo
+        id_empleado: 1
+        opciones:
+          - opcion_equipo: Alianza Lima
+          - opcion_equipo: Universitario

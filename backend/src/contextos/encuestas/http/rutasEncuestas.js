@@ -2,6 +2,8 @@ const express = require("express");
 const { responderCasoDeUso } = require("../../../compartido/http/responderCasoDeUso");
 const { idClienteAutenticado } = require("../../../compartido/http/usuarioAutenticado");
 
+
+//se logro agregar hurraa omaiga
 const idEmpleadoAutenticado = (req) => req.usuario?.id;
 
 const crearRutasEncuestas = ({ encuestaService }) => {

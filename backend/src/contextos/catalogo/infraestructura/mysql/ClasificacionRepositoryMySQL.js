@@ -1,6 +1,4 @@
 const RepositorioClasificaciones = require("../../dominio/RepositorioClasificaciones");
-
-// Cómo se guarda cada tipo de clasificación en las tablas actuales
 const TABLAS = {
     categorias:   { tabla: "categoria",    id: "id_categoria" },
     marcas:       { tabla: "marcas",       id: "id_marca" },
@@ -32,8 +30,22 @@ class ClasificacionRepositoryMySQL extends RepositorioClasificaciones {
         const [resultado] = await this.conexion.query(`DELETE FROM ${tabla} WHERE ${columna} = ?`, [id]);
         return resultado.affectedRows;
     }
+
+    async estaEnUso(tipo, id) {
+        const { tabla, columna } = USO_EN_PRODUCTOS[tipo];
+        const [filas] = await this.conexion.query(`SELECT 1 FROM ${tabla} WHERE ${columna} = ? LIMIT 1`, [id]);
+        return filas.length > 0;
+    }
 }
 
+const USO_EN_PRODUCTOS = {
+    categorias:   { tabla: "productos",         columna: "id_categoria" },
+    competencias: { tabla: "productos",         columna: "id_competencia" },
+    marcas:       { tabla: "marcas_productos",  columna: "id_marca" },
+    equipos:      { tabla: "equipos_productos", columna: "id_equipo" },
+};
+
 ClasificacionRepositoryMySQL.TABLAS = TABLAS;
+ClasificacionRepositoryMySQL.USO_EN_PRODUCTOS = USO_EN_PRODUCTOS;
 
 module.exports = ClasificacionRepositoryMySQL;

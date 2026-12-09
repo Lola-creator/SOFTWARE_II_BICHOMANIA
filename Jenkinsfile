@@ -7,7 +7,6 @@ def salidaDe(String comando) {
                     : bat(returnStdout: true, script: "@${comando}").trim()
 }
 
-// Lista los archivos de una carpeta que cumplen un patrón (sin plugins extra)
 def archivos(String carpeta, String patron) {
     def salida = isUnix() ? sh(returnStdout: true, script: "ls ${carpeta}/${patron} 2>/dev/null || true")
                           : bat(returnStdout: true, script: "@dir /b ${carpeta}\\${patron} 2>nul || exit /b 0")
@@ -25,8 +24,6 @@ def apagarAppDePruebas() {
     }
 }
 
-// Cada etapa se salta sola mientras su carpeta no exista en el repo:
-// así cada persona solo sube SU carpeta y nadie más tiene que tocar este archivo.
 def hayFuncionales() { return params.PRUEBAS_SELENIUM && fileExists('pruebas-funcionales/pom.xml') }
 def hayRendimiento() { return params.PRUEBAS_RENDIMIENTO && fileExists('pruebas-rendimiento/umbrales.json') }
 def haySeguridad()   { return params.PRUEBAS_SEGURIDAD && fileExists('pruebas-seguridad/obtener-token.js') }
@@ -105,8 +102,8 @@ pipeline {
         stage('Levantar app de pruebas') {
             when { expression { hayFuncionales() || hayRendimiento() || haySeguridad() } }
             environment {
-                PERSISTENCIA = 'memoria'                  // datos semilla, no toca la base de datos real
-                LOGIN_MAX_INTENTOS = '100000'             // FIX-00: Selenium y JMeter hacen muchos logins
+                PERSISTENCIA = 'memoria'                 
+                LOGIN_MAX_INTENTOS = '100000'             
                 TOKEN_SECRETO = 'secreto-solo-para-pruebas-jenkins'
                 PORT = '3001'
                 REACT_APP_API_URL = 'http://localhost:3001'
@@ -123,7 +120,7 @@ pipeline {
                     }
                 }
                 dir('frontend') {
-                    // CI=false: en CRA, CI=true convierte los warnings de ESLint en errores del build
+          
                     withEnv(['CI=false']) {
                         ejecutar 'npm run build'
                     }
@@ -191,8 +188,9 @@ pipeline {
             when { expression { haySeguridad() } }
             stages {
                 stage('npm audit') {
-                    steps {
-                        // Solo informa: el resultado queda en pruebas-seguridad/reportes/ y el build pasa a INESTABLE
+                    steps
+                    {
+
                         catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
                             ejecutar 'node pruebas-seguridad/auditar-dependencias.js'
                         }
@@ -207,8 +205,8 @@ pipeline {
                             withEnv(["ZAP_TOKEN_CLIENTE=${tokenCliente}", "ZAP_TOKEN_EMPLEADO=${tokenEmpleado}",
                                      "ZAP_REPORTES=${env.WORKSPACE}/pruebas-seguridad/reportes"]) {
                                 for (plan in archivos('pruebas-seguridad', 'zap-*.yaml')) {
-                                    catchError(buildResult: resultado, stageResult: resultado) {
-                                        // ZAP en modo consola. Puerto 8090: el 8080 lo usa Jenkins.
+                                    catchError(buildResult: resultado, stageResult: resultado)
+                                    {
                                         if (isUnix()) {
                                             sh "cd '${params.ZAP_HOME}' && ./zap.sh -cmd -port 8090 -dir '${env.WORKSPACE}/zap-home' -autorun '${env.WORKSPACE}/pruebas-seguridad/${plan}'"
                                         } else {
@@ -258,7 +256,6 @@ pipeline {
             }
         }
 
-        // DOC · lola-creator: despliegue con Docker (se salta mientras no exista docker-compose.yml)
         stage('Despliegue (Docker)') {
             when { expression { params.DESPLEGAR_DOCKER && fileExists('docker-compose.yml') } }
             steps {

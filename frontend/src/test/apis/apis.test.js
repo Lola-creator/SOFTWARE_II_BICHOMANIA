@@ -66,10 +66,12 @@ const CASOS = [
 describe("módulos de acceso al backend (*Api)", () => {
   beforeEach(() => {
     localStorage.clear();
+   
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, text: async () => '{"ok":true}', blob: async () => "PDF" });
   });
 
-  test.each(CASOS)("%s", async (_, llamar, ruta, metodo, cuerpo) => {
+  test.each(CASOS)("%s", async (...fila) => {
+    const [, llamar, ruta, metodo, cuerpo] = fila;
     await expect(llamar()).resolves.toEqual({ ok: true });
 
     const [url, opciones] = global.fetch.mock.calls[0];

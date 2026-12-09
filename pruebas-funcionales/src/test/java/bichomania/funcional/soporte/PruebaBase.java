@@ -53,7 +53,10 @@ public abstract class PruebaBase {
     protected String rutaActual() {
         String url = driver.getCurrentUrl().replace(Config.URL_BASE, "");
         int q = url.indexOf('?');
-        return q >= 0 ? url.substring(0, q) : url;
+        String ruta = q >= 0 ? url.substring(0, q) : url;
+        // "serve -s" redirige /registro -> /registro/ porque en public/ hay una carpeta "registro" (imágenes):
+        // para las pruebas /registro y /registro/ son la misma pantalla.
+        return ruta.length() > 1 && ruta.endsWith("/") ? ruta.substring(0, ruta.length() - 1) : ruta;
     }
 
     protected void iniciarSesionPorPantalla(String rutaLogin, String correo, String clave) {

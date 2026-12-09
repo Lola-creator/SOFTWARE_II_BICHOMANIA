@@ -154,7 +154,7 @@ export default function Encuestas() {
     try {
       const data = await encuestasApi.ganadora(id_encuesta);
 
-      if (!data?.opcion) {
+      if (!data?.opcion || !Number(data.votos)) {
         return alert("No hay votos para esta encuesta");
       }
 

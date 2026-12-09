@@ -165,7 +165,14 @@ pipeline {
                     script {
                         def jmeter = isUnix() ? "${params.JMETER_HOME}/bin/jmeter" : "\"${params.JMETER_HOME}\\bin\\jmeter.bat\""
                         if (isUnix()) { sh 'rm -rf resultados reporte && mkdir resultados reporte' }
-                        else { bat 'if exist resultados rmdir /s /q resultados & if exist reporte rmdir /s /q reporte & mkdir resultados & mkdir reporte' }
+                        else {
+                            bat '''
+                                if exist resultados rmdir /s /q resultados
+                                if exist reporte rmdir /s /q reporte
+                                mkdir resultados
+                                mkdir reporte
+                            '''
+                        }
                         for (plan in archivos('.', '*.jmx')) {
                             def nombre = plan.replace('.jmx', '')
                             ejecutar "${jmeter} -n -t ${plan} -l resultados/${nombre}.jtl -j resultados/${nombre}.log " +

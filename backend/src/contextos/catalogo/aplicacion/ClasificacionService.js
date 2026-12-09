@@ -20,7 +20,6 @@ class ClasificacionService {
         return ejecutar(() => this.repositorio.listar(tipo), NOMBRES_ERROR_LISTAR[tipo]);
     }
 
-    // Todas las listas de una vez (para los filtros y formularios de productos)
     async listarTodas() {
         const tipos = ["categorias", "competencias", "equipos", "marcas"];
         const listas = await ejecutar(
@@ -39,7 +38,6 @@ class ClasificacionService {
     async eliminar(tipo, id) {
         const definicion = Clasificacion.definicionDe(tipo);
         validarIdentificador(id, tipo);
-        // FIX-06: en MySQL la FK hacía fallar con "Error al eliminar" (500) y en memoria dejaba productos huérfanos
         const enUso = await ejecutar(() => this.repositorio.estaEnUso(tipo, id), "Error al eliminar");
         if (enUso) throw new ErrorValidacion("No se puede eliminar: hay productos que la usan");
         const filas = await ejecutar(() => this.repositorio.eliminar(tipo, id), "Error al eliminar");

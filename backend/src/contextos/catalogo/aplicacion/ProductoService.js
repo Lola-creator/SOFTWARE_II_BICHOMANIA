@@ -1,6 +1,7 @@
 const Producto = require("../dominio/Producto");
 const { ErrorNoEncontrado } = require("../../../compartido/dominio/errores");
 const { validarDatosProducto: validar } = require("../dominio/ReglasProducto");
+const Paginacion = require("../dominio/Paginacion");
 
 class ProductoService {
   constructor(repositorio, almacenImagenes) {
@@ -17,7 +18,10 @@ class ProductoService {
     }
     const producto = new Producto({ ...datos, nombre: datos.nombre.trim() });
     const idProducto = await this.repositorio.crear(producto);
-    return { message: "Producto registrado correctamente", id_producto: idProducto };
+    return {
+      message: "Producto registrado correctamente",
+      id_producto: idProducto,
+    };
   }
 
   async editar(idProducto, datos, rutaImagenNueva) {
@@ -56,8 +60,9 @@ class ProductoService {
     return { message: "Producto eliminado correctamente" };
   }
 
-  listar(filtros) {
-    return this.repositorio.listar(filtros);
+  async listar({ pagina, limite, ...filtros } = {}) {
+    const paginacion = Paginacion.desde({ pagina, limite });
+    return this.repositorio.listar(filtros, paginacion);
   }
 
   async obtenerDetalle(idProducto) {

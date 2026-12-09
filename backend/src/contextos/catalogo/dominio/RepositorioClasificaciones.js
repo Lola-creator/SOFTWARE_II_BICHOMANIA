@@ -1,10 +1,10 @@
 const { exigirImplementacion } = require("../../../compartido/dominio/contratos");
 
 class RepositorioClasificaciones {
-    async listar(tipo) { exigirImplementacion("listar"); }          // filas tal cual (id_xxx, nombre, ...)
-    async agregar(clasificacion) { exigirImplementacion("agregar"); } // devuelve id
-    async eliminar(tipo, id) { exigirImplementacion("eliminar"); }  // devuelve filas eliminadas
-    async estaEnUso(tipo, id) { exigirImplementacion("estaEnUso"); } // true si algún producto la usa (FIX-06)
+    async listar(tipo) { exigirImplementacion("listar"); }         
+    async agregar(clasificacion) { exigirImplementacion("agregar"); } 
+    async eliminar(tipo, id) { exigirImplementacion("eliminar"); }  
+    async estaEnUso(tipo, id) { exigirImplementacion("estaEnUso"); } 
 }
 
 module.exports = RepositorioClasificaciones;

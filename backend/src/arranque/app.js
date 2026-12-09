@@ -11,6 +11,7 @@ const crearRutasPedidos = require("../contextos/pedidos/http/rutasPedidos");
 const crearRutasEncuestas = require("../contextos/encuestas/http/rutasEncuestas");
 const { crearPoliticaAcceso } = require("../compartido/http/politicaAcceso");
 const { RUTAS_PUBLICAS, RUTAS_SOLO_EMPLEADOS } = require("./reglasAcceso");
+const { crearRutasDocumentacion } = require("./documentacionApi");
 
 const crearApp = (contenedor) => {
     const app = express();
@@ -20,6 +21,7 @@ const crearApp = (contenedor) => {
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
     app.use("/uploads", express.static(contenedor.directorioImagenes));
+    app.use(crearRutasDocumentacion());
     app.use(crearPoliticaAcceso({
         verificadorTokens: contenedor.emisorTokens,
         publicas: RUTAS_PUBLICAS,

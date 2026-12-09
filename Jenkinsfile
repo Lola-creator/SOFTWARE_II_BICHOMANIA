@@ -158,6 +158,21 @@ pipeline {
             }
         }
 
+        stage('Pruebas de API') {
+            when { expression { fileExists('pruebas-api/api.test.js') } }
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+                    script {
+                        if (isUnix()) { sh 'mkdir -p pruebas-api/reportes' } else { bat 'if not exist pruebas-api\reportes mkdir pruebas-api\reportes' }
+                    }
+                    ejecutar 'node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=pruebas-api/reportes/junit-api.xml pruebas-api/api.test.js'
+                }
+            }
+            post {
+                always { junit allowEmptyResults: true, testResults: 'pruebas-api/reportes/*.xml' }
+            }
+        }
+
         stage('Pruebas de rendimiento (JMeter)') {
             when { expression { hayRendimiento() } }
             steps {

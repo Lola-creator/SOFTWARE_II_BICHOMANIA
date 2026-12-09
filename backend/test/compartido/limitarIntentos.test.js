@@ -32,12 +32,12 @@ describe("limitarIntentos", () => {
 
     test("vuelve a permitir intentos cuando pasa la ventana de tiempo", async () => {
         let url;
-        ({ servidor, url } = await levantarServidor(limitarIntentos({ maximo: 2, ventanaMs: 200 })));
+        ({ servidor, url } = await levantarServidor(limitarIntentos({ maximo: 2, ventanaMs: 2000 })));
         await fetch(url, { method: "POST" });
         await fetch(url, { method: "POST" });
         const bloqueado = await fetch(url, { method: "POST" });
 
-        await esperar(300);
+        await esperar(2200); // ventana amplia: en Jenkins las peticiones pueden ser lentas
         const permitido = await fetch(url, { method: "POST" });
 
         expect(bloqueado.status).toBe(429);
@@ -45,7 +45,7 @@ describe("limitarIntentos", () => {
     });
 });
 
-// FIX-00 · el límite de logins se puede subir por variable de entorno (Jenkins / Selenium)
+
 describe("maximoDesdeEntorno (LOGIN_MAX_INTENTOS)", () => {
     const { maximoDesdeEntorno } = limitarIntentos;
 

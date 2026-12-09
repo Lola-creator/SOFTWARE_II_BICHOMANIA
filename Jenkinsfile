@@ -179,7 +179,7 @@ pipeline {
                                      "-e -o reporte/${nombre} -JHOST=localhost -JPUERTO=3001 " +
                                      "-JHILOS=${params.JMETER_HILOS} -JDURACION=${params.JMETER_DURACION}"
                         }
-                        // Falla el build si algún endpoint supera el p95 o el % de errores permitido
+                 
                         ejecutar 'node verificar-umbrales.js resultados umbrales.json'
                     }
                 }

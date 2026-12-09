@@ -1,0 +1,8 @@
+node_modules
+build
+coverage
+reportes
+test-selenium
+.env
+.env.*
+*.log

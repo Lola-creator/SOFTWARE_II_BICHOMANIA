@@ -1,4 +1,3 @@
-// COV · Líneas nuevas del catálogo (REN-03 paginación) que no tenían prueba
 const ProductoService = require("../../src/contextos/catalogo/aplicacion/ProductoService");
 const { ProductoRepositoryMemoria } = require("../../src/contextos/catalogo/infraestructura/memoria/CatalogoMemoria");
 const { BaseDatosMemoria } = require("../../src/compartido/infraestructura/memoria/BaseDatosMemoria");

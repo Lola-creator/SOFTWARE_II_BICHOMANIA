@@ -20,6 +20,12 @@ class ClasificacionRepositoryMemoria extends RepositorioClasificaciones {
         const { tabla, id } = TABLAS[tipo];
         return this.bd.eliminar(tabla, (f) => mismoId(f[id], idBuscado));
     }
+
+    // FIX-06: una clasificación no se puede borrar si algún producto la usa
+    async estaEnUso(tipo, idBuscado) {
+        const { id } = TABLAS[tipo];
+        return this.bd.tabla("productos").some((p) => mismoId(p[id], idBuscado));
+    }
 }
 
 class ProductoRepositoryMemoria extends RepositorioProducto {
